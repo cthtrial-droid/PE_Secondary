@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>글로벌 Secondary PE 상위 30개사 통합 인텔리전스 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; background: #f5f6fa; color: #1a1d29; line-height: 1.5; font-size: 14px; }
+.container { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; }
+.header { background: linear-gradient(135deg, #2a4858 0%, #3d6b7f 100%); color: #fff; padding: 28px 32px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 14px rgba(42,72,88,0.12); }
+.header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; }
+.header .subtitle { font-size: 13px; opacity: 0.85; }
+.header .meta { font-size: 12px; opacity: 0.7; margin-top: 12px; }
+.toc { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.toc a { font-size: 12px; padding: 7px 13px; background: #fff; border: 1px solid #d0d6e2; border-radius: 18px; color: #2a4858; text-decoration: none; font-weight: 500; transition: all 0.15s; }
+.toc a:hover { background: #2a4858; color: #fff; border-color: #2a4858; }
+.kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+.kpi { background: #fff; padding: 16px 18px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 3px solid #2a4858; }
+.kpi .label { font-size: 11.5px; color: #5a6378; font-weight: 500; margin-bottom: 6px; }
+.kpi .value { font-size: 22px; font-weight: 700; color: #2a4858; letter-spacing: -0.5px; }
+.kpi .note { font-size: 10.5px; color: #8089a0; margin-top: 4px; }
+.kpi.accent-1 { border-left-color: #2a4858; }
+.kpi.accent-2 { border-left-color: #2c7a7b; }
+.kpi.accent-3 { border-left-color: #b7791f; }
+.kpi.accent-4 { border-left-color: #742a2a; }
+.kpi.accent-5 { border-left-color: #6b46c1; }
+.section { background: #fff; border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); scroll-margin-top: 20px; }
+.section-title { font-size: 15px; font-weight: 700; color: #2a4858; margin-bottom: 6px; padding-bottom: 10px; border-bottom: 2px solid #e3e7f0; display: flex; align-items: center; justify-content: space-between; }
+.section-title .badge { font-size: 11px; background: #eef2f9; color: #4a5378; padding: 3px 10px; border-radius: 12px; font-weight: 500; }
+.section-source { font-size: 10.5px; color: #8089a0; font-style: italic; margin-bottom: 12px; padding: 4px 8px; background: #fafbfd; border-left: 3px solid #b7791f; border-radius: 0 4px 4px 0; line-height: 1.5; }
+.section-source strong { color: #5a6378; font-style: normal; font-weight: 600; }
+.section-subtitle { font-size: 11.5px; color: #5a6378; margin-bottom: 14px; line-height: 1.6; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tbl thead th { background: #2a4858; color: #fff; padding: 9px 11px; text-align: left; font-weight: 600; font-size: 11.5px; }
+.tbl thead th.num { text-align: right; }
+.tbl tbody td { padding: 8px 11px; border-bottom: 1px solid #eef2f9; vertical-align: middle; }
+.tbl tbody tr:hover { background: #fafbfd; }
+
+.aum-chart { display: flex; flex-direction: column; gap: 4px; background: #fff; border-radius: 8px; }
+.aum-chart .aum-header { display: grid; grid-template-columns: 38px 220px 1fr 130px 360px; gap: 10px; padding: 10px 12px; background: #2a4858; color: #fff; font-size: 11px; font-weight: 600; border-radius: 6px; }
+.aum-chart .aum-header div:nth-child(3) { text-align: center; }
+.aum-chart .aum-header div:nth-child(4) { text-align: right; }
+.aum-chart .aum-row { display: grid; grid-template-columns: 38px 220px 1fr 130px 360px; gap: 10px; padding: 6px 12px; border-bottom: 1px solid #eef2f9; align-items: center; transition: background 0.1s; }
+.aum-chart .aum-row:hover { background: #fafbfd; }
+.aum-chart .aum-row.invested { background: #fff8e6; border-left: 4px solid #b7791f; padding-left: 8px; }
+.aum-chart .aum-row.invested:hover { background: #fef0d6; }
+.aum-rank { font-weight: 700; color: #2a4858; text-align: center; font-size: 12px; }
+.aum-gp-name { font-weight: 600; color: #2a4858; font-size: 12.5px; line-height: 1.3; }
+.aum-gp-name .en { font-size: 10px; color: #8089a0; font-weight: 400; display: block; margin-top: 1px; }
+.aum-bar-track { position: relative; height: 22px; background: #eef2f9; border-radius: 4px; overflow: visible; }
+.aum-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #2a4858, #2c7a7b); }
+.aum-bar.tier1 { background: linear-gradient(90deg, #2a4858, #3d6b7f); }
+.aum-bar.tier2 { background: linear-gradient(90deg, #3d6b7f, #2c7a7b); }
+.aum-bar.tier3 { background: linear-gradient(90deg, #2c7a7b, #6fa8a8); }
+.aum-bar.tier4 { background: linear-gradient(90deg, #b7791f, #d4a017); }
+.aum-amount { text-align: right; font-weight: 700; color: #2c7a7b; font-size: 13px; font-variant-numeric: tabular-nums; }
+.aum-exposure { font-size: 11px; line-height: 1.4; }
+.aum-exposure .no-exp { color: #c9d3e3; font-size: 10.5px; font-style: italic; }
+.exp-box { background: #fff; border: 1px solid #b7791f; border-radius: 5px; padding: 5px 9px; display: flex; flex-direction: column; gap: 1px; }
+.exp-box .exp-label { font-size: 9.5px; color: #b7791f; font-weight: 700; letter-spacing: 0.3px; }
+.exp-tag { display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 3px; background: #fef3e6; color: #b7791f; font-weight: 600; margin-left: 4px; }
+.exp-tag.indirect { background: #e6f3f3; color: #2c7a7b; }
+.exp-tag.direct { background: #fbe4e4; color: #c0392b; }
+.exp-tag.credit { background: #f0e6f3; color: #6b46c1; }
+
+.rank-cell { font-weight: 700; color: #2a4858; width: 56px; text-align: center; }
+.rank-medal { display: inline-block; width: 26px; height: 26px; border-radius: 50%; text-align: center; line-height: 26px; font-size: 12px; font-weight: 700; }
+.rank-1 { background: linear-gradient(135deg, #d4a017, #b7791f); color: #fff; }
+.rank-2 { background: linear-gradient(135deg, #9ca3af, #6b7280); color: #fff; }
+.rank-3 { background: linear-gradient(135deg, #b87333, #92400e); color: #fff; }
+.name-cell { font-weight: 600; color: #2a4858; min-width: 200px; }
+.name-en { font-size: 11px; color: #8089a0; font-weight: 400; display: block; margin-top: 2px; }
+.amt-cell { text-align: right; font-weight: 700; color: #2c7a7b; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.amt-detail { text-align: right; color: #5a6378; font-size: 11px; font-variant-numeric: tabular-nums; }
+.type-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 500; white-space: nowrap; }
+.type-indep { background: #e6e9f5; color: #2a4858; }
+.type-affil { background: #e6f3f3; color: #2c7a7b; }
+.type-listed { background: #fef3e6; color: #b7791f; }
+.change-up { color: #c0392b; font-weight: 600; }
+.change-down { color: #2c7a7b; font-weight: 600; }
+.change-same { color: #8089a0; }
+.bar-bg { background: #eef2f9; height: 6px; border-radius: 3px; margin-top: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #2a4858, #2c7a7b); border-radius: 3px; }
+.chart-wrap-sm { position: relative; height: 280px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.heatmap { display: grid; gap: 2px; font-size: 11px; }
+.heatmap .hm-header { display: grid; grid-template-columns: 200px repeat(6, 1fr); gap: 2px; }
+.heatmap .hm-header div { padding: 8px 6px; background: #2a4858; color: #fff; font-weight: 600; text-align: center; font-size: 10.5px; }
+.heatmap .hm-header div:first-child { text-align: left; }
+.heatmap .hm-row { display: grid; grid-template-columns: 200px repeat(6, 1fr); gap: 2px; }
+.heatmap .hm-row > .hm-name { background: #f5f6fa; padding: 8px 10px; font-weight: 600; color: #2a4858; display: flex; align-items: center; font-size: 11.5px; }
+.heatmap .hm-cell { background: #fff; padding: 8px 4px; text-align: center; border: 1px solid #eef2f9; color: #2a2f3e; font-weight: 600; font-size: 11px; }
+.hm-cell.h0 { background: #fff; color: #d0d6e2; }
+.hm-cell.h1 { background: #e6f3f3; color: #2c7a7b; }
+.hm-cell.h2 { background: #b8dcdc; color: #1a4f4f; }
+.hm-cell.h3 { background: #6fa8a8; color: #fff; }
+.hm-cell.h4 { background: #2c7a7b; color: #fff; }
+.hm-cell.h5 { background: #1a4f4f; color: #fff; }
+.strat-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.strat-badge { font-size: 10px; padding: 2px 7px; border-radius: 9px; font-weight: 500; white-space: nowrap; }
+.strat-lpled { background: #2a4858; color: #fff; }
+.strat-gpled { background: #b7791f; color: #fff; }
+.strat-direct { background: #2c7a7b; color: #fff; }
+.strat-credit { background: #6b46c1; color: #fff; }
+.strat-nav { background: #742a2a; color: #fff; }
+.strat-tech { background: #e6e9f5; color: #2a4858; border: 1px solid #2a4858; }
+.strat-asia { background: #fef3e6; color: #b7791f; border: 1px solid #b7791f; }
+.strat-infra { background: #f0e6f3; color: #6b46c1; border: 1px solid #6b46c1; }
+
+.perf-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.perf-tbl thead th { background: #2a4858; color: #fff; padding: 8px 10px; text-align: left; font-weight: 600; font-size: 11px; }
+.perf-tbl thead th.num { text-align: right; }
+.perf-tbl tbody td { padding: 7px 10px; border-bottom: 1px solid #eef2f9; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.perf-tbl tbody tr.gp-row { background: #fafbfd; font-weight: 600; }
+.perf-tbl tbody tr.gp-row td { padding-top: 10px; color: #2a4858; font-size: 12.5px; }
+.perf-tbl .vintage { color: #5a6378; font-size: 10.5px; }
+.perf-tbl .fund-name { font-weight: 600; color: #2a4858; }
+.perf-tbl .num { text-align: right; }
+.perf-irr { font-weight: 700; }
+.perf-irr.high { color: #2c7a7b; }
+.perf-irr.med { color: #b7791f; }
+.perf-irr.low { color: #c0392b; }
+.perf-irr.early { color: #8089a0; font-style: italic; }
+.perf-tag { display: inline-block; font-size: 9.5px; padding: 1px 6px; border-radius: 3px; font-weight: 600; margin-left: 4px; }
+.perf-tag.realized { background: #e6f3f3; color: #2c7a7b; }
+.perf-tag.partial { background: #fff3d9; color: #b7791f; }
+.perf-tag.early { background: #eef2f9; color: #5a6378; }
+
+.cf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.cf-card { background: linear-gradient(135deg, #fff 0%, #fafbfd 100%); border: 1px solid #e3e7f0; border-radius: 8px; padding: 14px 16px; border-left: 4px solid #2c7a7b; }
+.cf-card.lpled { border-left-color: #2a4858; }
+.cf-card.gpled { border-left-color: #b7791f; }
+.cf-card .cf-tag { font-size: 9.5px; padding: 2px 7px; border-radius: 4px; font-weight: 600; display: inline-block; margin-bottom: 6px; }
+.cf-card.lpled .cf-tag { background: #e6e9f5; color: #2a4858; }
+.cf-card.gpled .cf-tag { background: #fef3e6; color: #b7791f; }
+.cf-card .cf-title { font-size: 14px; font-weight: 700; color: #2a4858; }
+.cf-card .cf-gp { font-size: 11px; color: #2c7a7b; font-weight: 600; margin-top: 2px; }
+.cf-card .cf-metric { display: flex; gap: 10px; margin-top: 10px; align-items: baseline; }
+.cf-card .cf-size { font-size: 22px; font-weight: 700; color: #2a4858; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.cf-card .cf-label { font-size: 10px; color: #5a6378; }
+.cf-card .cf-note { font-size: 11.5px; color: #5a6378; margin-top: 8px; line-height: 1.5; }
+
+.risk-card { background: #fff; border: 1px solid #e3e7f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 10px; border-left: 4px solid #b7791f; }
+.risk-card.red { border-left-color: #c0392b; }
+.risk-card.yellow { border-left-color: #b7791f; }
+.risk-card.info { border-left-color: #5a6378; }
+.risk-card .risk-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.risk-card .risk-gp { font-size: 14px; font-weight: 700; color: #2a4858; }
+.risk-flag { font-size: 10px; padding: 3px 9px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+.flag-red { background: #fbe4e4; color: #c0392b; border: 1px solid #c0392b; }
+.flag-yellow { background: #fff3d9; color: #b7791f; border: 1px solid #b7791f; }
+.flag-info { background: #eef2f9; color: #5a6378; border: 1px solid #5a6378; }
+.risk-card .risk-body { font-size: 12px; color: #2a2f3e; line-height: 1.55; }
+.risk-card .risk-body strong { color: #2a4858; }
+.fr-prog-wrap { background: #eef2f9; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.fr-prog-fill { height: 100%; background: linear-gradient(90deg, #2c7a7b, #2a4858); }
+.fr-status { font-size: 10px; padding: 2px 7px; border-radius: 9px; font-weight: 500; }
+.fr-status.open { background: #e6f3f3; color: #2c7a7b; }
+.fr-status.clos1 { background: #fff3d9; color: #b7791f; }
+.fr-status.target { background: #eef2f9; color: #5a6378; }
+.fr-status.closed { background: #1a2744; color: #ffffff; }
+.controls { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.controls input, .controls select { padding: 8px 12px; border: 1px solid #d0d6e2; border-radius: 6px; font-size: 13px; font-family: inherit; background: #fff; color: #1a1d29; }
+.controls input { min-width: 240px; }
+.controls .lbl { font-size: 12px; color: #5a6378; font-weight: 500; }
+.tier-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.tier-tab { padding: 7px 14px; background: #eef2f9; border: 1px solid transparent; border-radius: 6px; font-size: 12px; font-weight: 500; color: #4a5378; cursor: pointer; transition: all 0.15s; }
+.tier-tab:hover { background: #dde5f0; }
+.tier-tab.active { background: #2a4858; color: #fff; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+.card { background: #fff; border: 1px solid #e3e7f0; border-radius: 8px; padding: 16px 18px; transition: all 0.15s; }
+.card.invested { border-left: 4px solid #b7791f; background: #fffdf6; }
+.card:hover { box-shadow: 0 4px 12px rgba(42,72,88,0.08); border-color: #c9d3e3; }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #eef2f9; }
+.card-rank { font-size: 11px; background: #2a4858; color: #fff; padding: 3px 9px; border-radius: 12px; font-weight: 700; margin-right: 8px; }
+.card-name { font-size: 15px; font-weight: 700; color: #2a4858; margin-bottom: 2px; }
+.card-name-en { font-size: 11px; color: #8089a0; font-weight: 400; }
+.card-aum { text-align: right; flex-shrink: 0; }
+.card-aum .num { font-size: 18px; font-weight: 700; color: #2c7a7b; }
+.card-aum .unit { font-size: 11px; color: #5a6378; }
+.card-section { margin-bottom: 9px; }
+.card-section .label { font-size: 11px; color: #5a6378; font-weight: 600; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
+.card-section .content { font-size: 12.5px; color: #2a2f3e; line-height: 1.55; }
+.card-section .content strong { color: #2a4858; font-weight: 600; }
+.deals-list { list-style: none; margin-top: 2px; }
+.deals-list li { font-size: 12px; padding: 3px 0; color: #2a2f3e; display: flex; gap: 8px; }
+.deals-list li::before { content: "▸"; color: #8089a0; flex-shrink: 0; }
+.deals-list .deal-name { font-weight: 600; color: #2a4858; }
+.deals-list .deal-meta { color: #5a6378; font-size: 11px; }
+.note-box { background: #fff8e6; border-left: 3px solid #b7791f; padding: 12px 16px; border-radius: 6px; font-size: 12px; color: #4a5378; margin-top: 16px; line-height: 1.6; }
+.note-box strong { color: #2a4858; }
+footer { text-align: center; font-size: 11px; color: #8089a0; margin-top: 32px; padding-top: 16px; border-top: 1px solid #e3e7f0; line-height: 1.7; }
+@media (max-width: 1100px) { .heatmap .hm-header, .heatmap .hm-row { grid-template-columns: 140px repeat(6, 1fr); } .aum-chart .aum-header, .aum-chart .aum-row { grid-template-columns: 32px 160px 1fr 100px 240px; } }
+@media (max-width: 980px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .two-col, .three-col { grid-template-columns: 1fr; } .card-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <h1>글로벌 Secondary PE 상위 30개사 통합 인텔리전스 대시보드 <span id="hdrVersion" style="font-size:13px; opacity:0.7;"></span></h1>
+  <div class="subtitle">시장 매크로(LP-led/GP-led) · Secondary AUM 리그테이블 · AUM 분포(자사 익스포저) · 전략·유형 프로파일링 · Flagship 성과 · 펀드레이징 트래커 · Continuation Fund Hall of Fame · 리스크 트래커 · GP 상세현황</div>
+  <div class="meta" id="hdrMeta"></div>
+</div>
+
+<div class="toc">
+  <a href="#macro">① 세컨더리 매크로</a>
+  <a href="#league">② 리그테이블</a>
+  <a href="#aumdist">③ AUM·익스포저</a>
+  <a href="#oursec">③-2 당사 보유</a>
+  <a href="#strategy">④ 전략·유형</a>
+  <a href="#performance">⑤ Flagship 성과</a>
+  <a href="#fundraise">⑥ 펀드레이징</a>
+  <a href="#cfhof">⑦ Continuation HOF</a>
+  <a href="#risk">⑧ 리스크</a>
+  <a href="#detail">⑨ GP 상세</a>
+</div>
+
+<div class="kpi-row" id="topKpi"></div>
+
+<div class="section" id="macro">
+  <div class="section-title">① 글로벌 Secondary PE 시장 매크로 <span class="badge" id="macroBadge"></span></div>
+  <div class="section-source" id="macroSource"></div>
+  <div class="section-subtitle" id="macroSubtitle"></div>
+  <div class="two-col">
+    <div>
+      <h4 style="font-size:12px; color:#5a6378; margin-bottom:8px; font-weight:600;">▣ 글로벌 세컨더리 거래량 추이 (단위: 억USD)</h4>
+      <div class="chart-wrap-sm"><canvas id="macroChart"></canvas></div>
+    </div>
+    <div>
+      <h4 style="font-size:12px; color:#5a6378; margin-bottom:8px; font-weight:600;">▣ LP-led vs GP-led 비중 추이 (%)</h4>
+      <div class="chart-wrap-sm"><canvas id="mixChart"></canvas></div>
+    </div>
+  </div>
+  <div class="three-col" style="margin-top:18px;" id="macroCards"></div>
+  <div class="note-box" id="macroInsight"></div>
+</div>
+
+<div class="section" id="league">
+  <div class="section-title">② 글로벌 Secondary PE 운용사 Secondary AUM 리그테이블 Top 20 <span class="badge" id="leagueBadge"></span></div>
+  <div class="section-source" id="leagueSource"></div>
+  <table class="tbl">
+    <thead><tr><th>순위</th><th>운용사 (모회사)</th><th>구분</th><th class="num">Secondary AUM (USD bn)</th><th class="num" style="width:240px;">규모·핵심전략</th><th>직전 대비</th><th>창업자/CEO</th></tr></thead>
+    <tbody id="leagueTableBody"></tbody>
+  </table>
+</div>
+
+<div class="section" id="aumdist">
+  <div class="section-title">③ Secondary AUM 분포 (상위 30개사) · 자사 익스포저 통합 <span class="badge">자사 출자 GP는 <span style="color:#b7791f;">⬛ 강조</span> 표기</span></div>
+  <div class="section-source" id="aumSource"></div>
+  <div class="section-subtitle">상위 30개사 Secondary AUM 막대 차트와 자사 PE 출자 현황을 한 화면에 매핑. 막대는 표시 공간상 상한에서 캡 처리. 자사 익스포저는 모두 <strong>해외재간접(국내 운용사 모펀드 경유)</strong> 형태이며 세컨더리 펀드만 추출 재매핑.</div>
+  <div class="aum-chart">
+    <div class="aum-header">
+      <div>#</div>
+      <div>운용사</div>
+      <div>Secondary AUM 막대 (USD bn)</div>
+      <div>Secondary AUM</div>
+      <div>자사 익스포저 (모펀드 · 약정 억원)</div>
+    </div>
+    <div id="aumChartBody"></div>
+  </div>
+  <div class="note-box">
+    <strong>※ 자사 세컨더리 PE 익스포저 산정 기준 (<span data-hm="asOfLabel"></span> · <span data-hm="ledger"></span>)</strong><br>
+    1) <span class="exp-tag indirect">재간접</span> 국내 운용사가 운용하는 해외 세컨더리 PE 모펀드 — 보고·이지스(StepStone) / 유진·현대인베스트(Hamilton Lane) / 삼성(Coller) / 유진(Pomona)<br>
+    2) 세컨더리 외 PE FoF·Direct·Credit 펀드는 본 대시보드에서 제외 (글로벌 PE v2 대시보드 참조)<br>
+    3) <span id="expTotalNote"></span>
+  </div>
+</div>
+
+<div class="note-box" style="background:#f4f7fb;border-left-color:#5a6378;margin:-8px 0 16px;">
+  <strong>※ ③ 인라인 표기 범위</strong> — 위 ③ 분포표의 자사 익스포저는 <strong>Secondary Top 30 GP 에 매핑되는 <span id="inlineCnt"></span>건만</strong> 표시된다.
+  <strong>DB 블랙락 세컨더리 SLS 2호</strong>(약정 143.7억)는 운용사가 Top 30 밖이라 자리가 없으며, 전체 <span id="holdCnt"></span>건은 아래 ③-2 에서 확인할 것.
+</div>
+<div class="section" id="oursec">
+  <div class="section-title">③-2 당사 보유 세컨더리 현황 (Our Secondary Holdings) <span class="badge" id="secBadge">—</span></div>
+  <div class="section-source"><strong>출처:</strong> 자사 대체투자원장(<span id="secLedger">—</span>), PE_VC 시트 · <strong>자체구분=PE</strong> 中 통화≠KRW & 펀드명 세컨더리 전략 · 실제 투자일자는 '최초대출일자' 기준 · 분류 규칙은 <code>_data/README.md</code></div>
+  <div class="section-subtitle">당사가 보유한 <strong>해외(글로벌) 세컨더리 PE</strong> 펀드 내역. <strong>약정금액 단위는 억원</strong>, 약정금액 내림차순 정렬. <strong style="color:#b7791f;">※ 「익스포저 4분류 기준」② 세컨더리 버킷 — 글로벌 PE·PD 대시보드와 중복 없음</strong>(국내 PE 대시보드에는 리그테이블 대응 목적상 일부 중복 표시).</div>
+  <div id="secKpi" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;"></div>
+  <table class="tbl">
+    <thead><tr><th style="width:48px;text-align:center;">#</th><th>펀드명</th><th style="text-align:center;width:110px;">실제 투자일자</th><th class="num" style="text-align:right;">약정금액 (억원)</th></tr></thead>
+    <tbody id="secBody"></tbody>
+    <tfoot id="secFoot"></tfoot>
+  </table>
+  <div class="note-box" style="margin-top:12px;">
+    <strong>※ 집계 기준</strong><br>
+    1) raw data PE_VC 시트의 <strong>자체구분=PE</strong> 글로벌 펀드 中, <strong>펀드명에 세컨더리 전략(세컨더리·ASF·Coller·SLS·Pomona·StepStone·Hamilton Lane Secondary)이 명시</strong>된 8건을 추출. 국내 PE/VC는 제외.<br>
+    2) <strong style="color:#b7791f;">중복 안내</strong> — 원장에 세컨더리 전용 분류 필드가 없어 펀드명으로 판정함. 본 8건은 <code>_data/README.md</code>「익스포저 4분류 기준」의 <strong>② PE 세컨더리</strong>에 해당하며, <code>PE GP</code>(국내) 대시보드에도 일부가 중복 표시됨. 본 섹션은 세컨더리 전략 관점의 별도 집계이며 이중 계상에 유의.<br>
+    3) 금액 단위는 <strong>억원</strong>(원화 환산 후 ÷10⁸, 소수 첫째자리), 실제 투자일자는 '최초대출일자'(최초 인출일) 기준. 각 항목 반올림으로 열 합계와 표시 합계 간 단수차(±0.1억)가 있을 수 있음(합계는 미반올림 원장 기준).<br>
+    4) Co-investment(신한 글로벌코인베스트 2·3호)·GP Stakes(키움 BlueOwl GP Stakes 6)는 세컨더리에서 제외 — PE 카테고리로 관리.
+  </div>
+</div>
+
+<div class="section" id="strategy">
+  <div class="section-title">④ 전략·유형 프로파일링 (Strategy × Type Exposure) <span class="badge">상위 20개사</span></div>
+  <div class="section-source"><strong>출처:</strong> 각 GP IR 자료·2025 Investor Day · Secondaries Investor SI 50 Strategy Breakdown · 자사 자체 분류 (전략·유형 강도는 자사 PE 자문역량 종합 판단)</div>
+  <div class="section-subtitle">GP별 6대 세컨더리 유형 (LP-led / GP-led·Continuation Fund / Direct Secondaries / Credit Sec. / NAV Financing / Infra·RE Sec.) 노출 강도, 평균 거래 사이즈, 지역 비중.</div>
+  <h4 style="font-size:13px;color:#2a4858;margin:8px 0 10px;font-weight:700;">▣ 상위 20개사 세컨더리 유형별 노출 강도</h4>
+  <div style="overflow-x:auto;"><div class="heatmap" id="heatmap"></div></div>
+  <div style="display:flex; gap:14px; margin-top:10px; font-size:11px; color:#5a6378; align-items:center;">
+    <span>강도:</span>
+    <span class="hm-cell h0" style="padding:3px 8px;">無</span>
+    <span class="hm-cell h1" style="padding:3px 8px;">★</span>
+    <span class="hm-cell h2" style="padding:3px 8px;">★★</span>
+    <span class="hm-cell h3" style="padding:3px 8px;">★★★</span>
+    <span class="hm-cell h4" style="padding:3px 8px;">★★★★</span>
+    <span class="hm-cell h5" style="padding:3px 8px;">★★★★★</span>
+  </div>
+  <h4 style="font-size:13px;color:#2a4858;margin:24px 0 10px;font-weight:700;">▣ GP별 전략 분류 · 평균 거래 사이즈 · 지역 비중</h4>
+  <table class="tbl">
+    <thead><tr><th>운용사</th><th>주력 전략</th><th>평균 거래 사이즈</th><th>지역 (NA/EU/Asia)</th><th>특화 영역</th><th>자사 익스포저</th></tr></thead>
+    <tbody id="strategyTableBody"></tbody>
+  </table>
+  <div class="two-col" style="margin-top:20px;">
+    <div><h4 style="font-size:13px;color:#2a4858;margin:0 0 10px;font-weight:700;">▣ 전략별 GP 분포</h4><div class="chart-wrap-sm"><canvas id="strategyChart"></canvas></div></div>
+    <div><h4 style="font-size:13px;color:#2a4858;margin:0 0 10px;font-weight:700;">▣ 유형별 GP 노출 수</h4><div class="chart-wrap-sm"><canvas id="typeChart"></canvas></div></div>
+  </div>
+</div>
+
+<div class="section" id="performance">
+  <div class="section-title">⑤ Flagship Secondary Fund 성과 트래커 (Net IRR · MOIC · DPI · TVPI) <span class="badge">세컨더리 특화</span></div>
+  <div class="section-source"><strong>출처:</strong> 각 GP 2025 Annual Report·10-K·20-F 펀드별 공시 · Secondaries Investor Performance Watch 2025.Q4 · Preqin Secondaries Performance Analytics 2026.Q1 · 美 공공연금 LP Quarterly (CalPERS·Oregon PERS·CalSTRS 2025.12)</div>
+  <div class="section-subtitle">세컨더리 펀드는 <strong>일반 PE 대비 만기 5~7년(평균 6.5년)·J-Curve 短 (평가 1.0x 진입 12~18개월)</strong> 특성. 따라서 vintage 4~5년 펀드부터 DPI 1.0x 도달이 일반적. Net IRR Top-Quartile 18%+, Median 14~17%, Below-Median 13% 미만.</div>
+  <table class="perf-tbl">
+    <thead><tr><th style="width:18%;">운용사 / Flagship</th><th style="width:9%;">Vintage</th><th class="num" style="width:11%;">Fund Size</th><th class="num" style="width:10%;">Net IRR</th><th class="num" style="width:10%;">Net MOIC</th><th class="num" style="width:9%;">DPI</th><th class="num" style="width:9%;">TVPI</th><th style="width:24%;">비고</th></tr></thead>
+    <tbody id="perfTableBody"></tbody>
+  </table>
+  <div class="note-box">
+    <strong>세컨더리 펀드 성과 해석 가이드</strong> ① 일반 PE 대비 <strong>J-Curve 짧고 만기 단축</strong>으로 Net IRR은 13~18% 분포 (Mega Buyout 15~25% 대비 낮음). ② 대신 <strong>DPI 회수 속도가 빠름</strong> (vintage 5년+ 펀드 DPI 평균 1.0x+). ③ <strong>LP-led 세컨더리</strong>는 안정적·예측 가능 (NAV 협상 핵심). <strong>GP-led / Continuation Fund</strong>는 IRR 변동성 큼 (성장 GP 추적 가능 시 20%+, 부진 시 10% 미만). ④ <strong>NAV Financing 펀드</strong>(17Cap·Whitehorse)는 Credit-like 수익률 9~12% Net IRR. <span style="color:#2c7a7b;font-weight:600;">녹색</span>=Top-Quartile, <span style="color:#b7791f;font-weight:600;">황색</span>=Median, <span style="color:#c0392b;font-weight:600;">적색</span>=Below-Median, <span style="color:#8089a0;font-style:italic;">회색</span>=Early. 실제 출자심사 시 최신 LP Report 재확인 필수.
+  </div>
+</div>
+
+<div class="section" id="fundraise">
+  <div class="section-title">⑥ 펀드레이징 라이브 트래커 <span class="badge" id="fundBadge"></span></div>
+  <div class="section-source" id="fundSource"></div>
+  <div class="section-subtitle" id="fundSubtitle"></div>
+  <table class="tbl">
+    <thead><tr><th>운용사</th><th>펀드명/호수</th><th class="num">목표 사이즈</th><th class="num">진척률</th><th>주요 전략·지역</th><th>상태</th></tr></thead>
+    <tbody id="fundraiseTableBody"></tbody>
+  </table>
+</div>
+
+<div class="section" id="cfhof">
+  <div class="section-title">⑦ Continuation Fund / LP Stake Sale Hall of Fame <span class="badge">최근 5년 메가 거래</span></div>
+  <div class="section-source"><strong>출처:</strong> Secondaries Investor Deal Database 2020~2025 · Reuters PE Deals · Bloomberg PE Secondaries · 각 운용 GP 보도자료 · Greenhill·Lazard·Evercore Secondary Advisory Reports</div>
+  <div class="section-subtitle">최근 5년간 글로벌 메가 Continuation Fund(GP-led) 및 LP Stake Sale(LP-led) 사례. 시장 트렌드 추적 및 GP-led 평가 참고용.</div>
+  <div class="cf-grid" id="cfHofGrid"></div>
+</div>
+
+<div class="section" id="risk">
+  <div class="section-title">⑧ 세컨더리 리스크 트래커 <span class="badge">LP 실사 체크리스트</span></div>
+  <div class="section-source"><strong>출처:</strong> SEC EDGAR (Form ADV·8-K) · ILPA Secondary Best Practices 2024 · ILPA GP-led Secondary Guidance · Bloomberg Litigation Tracker · Reuters · Wall Street Journal · 자사 자체 종합</div>
+  <div class="section-subtitle">공개 보도된 GP 관련 분쟁·제재·실적 부진·핵심인력 이슈 + 세컨더리 특화 리스크 (NAV pricing·GP-led conflict·NAV financing 신용리스크). 출자심사 시 추가 확인 필요.</div>
+  <div id="riskList"></div>
+</div>
+
+<div class="section" id="detail">
+  <div class="section-title">⑨ Secondary PE 운용사 상세 카드 <span class="badge">자사 출자 GP <span style="color:#b7791f;">⬛ 강조</span></span></div>
+  <div class="section-source" id="detailSource"></div>
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="운용사명·창업자·핵심전략으로 검색...">
+    <span class="lbl">정렬:</span>
+    <select id="sortSelect">
+      <option value="rank">순위순</option>
+      <option value="aum">AUM 큰 순</option>
+      <option value="exposure">자사 익스포저 큰 순</option>
+      <option value="name">운용사명 가나다순</option>
+    </select>
+  </div>
+  <div class="tier-tabs">
+    <div class="tier-tab active" data-tier="all">전체 30</div>
+    <div class="tier-tab" data-tier="invested">자사 출자 GP만</div>
+    <div class="tier-tab" data-tier="tier1">Tier 1 (1~10위, 30B+)</div>
+    <div class="tier-tab" data-tier="tier2">Tier 2 (11~20위, 10~30B)</div>
+    <div class="tier-tab" data-tier="tier3">Tier 3 (21~30위, <10B)</div>
+  </div>
+  <div class="card-grid" id="cardGrid"></div>
+</div>
+
+<footer>
+  본 자료는 공개된 Secondaries Investor SI 50·PEI·Greenhill·Lazard·각 GP 공시·언론보도와 자사 내부 Alternative Monitoring 자료를 결합한 참고자료이며, 투자판단의 근거자료가 아닙니다.<br>
+  <span id="footSource"></span>
+</footer>
+
+</div>
+
+<script>
+// ============= 시장 기준 문구·KPI (macroData.json — 분기 갱신 대상) =============
+const macroData = {"basisQ": "2026.3Q", "title": "글로벌 Secondary PE 상위 30개사 통합 인텔리전스 대시보드", "version": "v2 · 2026.3Q 기준 (2026.12 갱신) · 분기말 자동 갱신 체계", "metaLine": "데이터 기준: GP 세컨더리 AUM·펀드 — 운용사 최신 공시(2026.9말까지, 미공시 GP는 직전값 유지·노트 표기) / 시장지표 — 2025 FY·2026.1H(Jefferies·Evercore·Lazard) | 환산 1USD=1,380KRW·1EUR=1.14USD | 자사 익스포저 기준일: {asOfLabel} ({ledger}) | 갱신: 2026.12.09", "kpis": [{"label": "2025 글로벌 세컨더리 거래량", "value": "2,400", "unit": "억$", "note": "Jefferies · +48% YoY 사상 최대 (Evercore 2,260억$)"}, {"label": "2026.1H 세컨더리 거래량", "value": "1,180", "unit": "억$", "note": "Jefferies · +15% YoY · GP-led 53% (Evercore 1,210억$)"}, {"label": "2025 PE 세컨더리 펀드레이징", "value": "930", "unit": "억$", "note": "With Intelligence · 사상 최대 · 2026.1H 466억$"}], "macroBadge": "2025 FY · 2026.1H", "macroSource": "Jefferies Global Secondary Market Review (2026.01 FY2025 / 2026.07 H1 2026) · Evercore H1 2026 Secondary Market Review (2026.07) · Lazard Interim 2026 Secondary Market Report · Campbell Lutyens 1H 2026 Flash Report · With Intelligence PE Fundraising Report 2025 · S&P Global Market Intelligence (2026.02·09) · Ropes & Gray Secondaries Update (2026.03·09)", "macroSubtitle": "세컨더리 거래량 2025년 2,400억$(+48%)로 사상 최대, 2026.1H 1,180억$로 상반기 최대치 경신(Jefferies). <strong>2026.1H GP-led 620억$(53%)이 LP-led 560억$(47%)를 2021년 이후 처음 상회</strong>. LP 포트폴리오 평균 가격 NAV 대비 87%.", "cards": [{"label": "LP 포트폴리오 평균 가격 (2026.1H)", "value": "87% of NAV", "delta": "", "note": "Jefferies · Buyout 91% / Infra 91% / Credit 89% / VC 79% / RE 68%"}, {"label": "세컨더리 전용 가용자본 (2026.1H)", "value": "2,900억$", "delta": "", "note": "Jefferies 집계 · 2025 세컨더리 모집은 PE 전체 모집의 약 19% (With Intelligence)"}, {"label": "2025~26 메가 클로징", "value": "", "delta": "", "note": "Ardian ASF IX <strong>300억$</strong>(2025.01) · AlpInvest ASP VIII <strong>150억$</strong>(2025.09) · Coller CIP IX <strong>125억$</strong>(2026.01) · ICG SE V 110억$ · CVC SOF VI 100억$ · Pantheon PGSF VIII 60억$"}], "insight": "① <strong>거래량</strong>: 2025년 2,400억$(+48%), 2026.1H 1,180억$(+15%)로 상반기 최대(Jefferies). Evercore 1,210억$·Lazard 1,240억$로 집계 기관별 차이 존재. Jefferies 2026년 전망 약 2,600억$. ② <strong>GP-led 과반</strong>: 2026.1H GP-led 620억$(53%)로 2021년 이후 처음 LP-led 상회. ③ <strong>가격</strong>: LP 포트폴리오 평균 NAV 대비 87%, VC 79%·RE 68%로 전략별 격차. ④ <strong>메가펀드 모집</strong>: Blackstone SP X 160억$+(목표 220억$+), HarbourVest Dover Street XII(목표 200억$), Lexington LCP XI(2025.12 Form D), Hamilton Lane SF VII(목표 70억$, 1차 13억$). Ardian ASF X는 2026말~27초 공식 모집 예정(보도). ⑤ <strong>업계 재편</strong>: EQT의 Coller 인수 완료(2026.08.31, Coller EQT), Goldman의 Industry Ventures 인수 완료(2026.01.05), Glendower → CVC Secondary Partners. ⑥ <strong>거버넌스</strong>: SEC 집행국 CV 이해상충 점검(2026.06), ILPA CF 공시 템플릿(2026.01)·CV 가이드라인(2026.06 초안).", "volChart": {"labels": ["2020", "2021", "2022", "2023", "2024", "2025", "2026.1H"], "lp": [40, 72, 71, 60, 87, 125, 56], "gp": [20, 60, 37, 52, 75, 115, 62]}, "leagueBadge": "2026.3Q 기준 (운용사 최신 공시)", "leagueSource": "각 GP 공시·보도자료 (Blackstone 2026.1Q·3Q 실적, Coller CIP IX 2026.01, EQT 2026.08, CVC 2026.09, Pantheon 2026.10, Lexington 2025.10, HarbourVest 2026.03말, Hamilton Lane Secondary AUM, Ares 2026.01) · Secondaries Investor SI 50 2026 (2026.09, 2021~25 모집액 기준) · 미공시 GP는 직전값 유지(‘직전 추정’ 표기)", "aumSource": "각 GP 최신 공시 (2026.9말까지) · Secondaries Investor SI 50 2026 · 자사 {ledger} ({asOfLabel} 기준)", "fundBadge": "2025~2026 클로징·모집", "fundSource": "각 GP 보도자료 (2025.01~2026.10) · Blackstone 2026.3Q 실적발표 · SEC Form D · PA SERS 투자심사자료 (Dover Street XII) · S&P Global MI · Secondaries Investor", "fundSubtitle": "2025~2026년 최종 클로징 및 모집 중인 주요 세컨더리 펀드. 진척률은 공시된 모집액 ÷ 목표 기준이며, 미공시 건은 ‘—’로 표시.", "detailSource": "각 GP 공식 웹사이트·보도자료 · Secondaries Investor SI 50 2026 · EQT·CVC·Goldman Sachs 공시 (2026) · LinkedIn · Bloomberg Executive Profiles", "footSource": "Jefferies Global Secondary Market Review (2026.01·07) · Evercore H1 2026 · Lazard Interim 2026 · Secondaries Investor SI 50 2026 · 각 GP 공시·보도자료 (2025~2026) · With Intelligence · S&P Global MI · Bloomberg · Reuters · 자사 {ledger}"};
+(function(){
+  const $ = id => document.getElementById(id);
+  document.title = macroData.title + ' (' + macroData.basisQ + ')';
+  $('hdrVersion').textContent = macroData.version;
+  $('hdrMeta').innerHTML = macroData.metaLine;
+  $('macroBadge').textContent = macroData.macroBadge;
+  $('macroSource').innerHTML = '<strong>출처:</strong> ' + macroData.macroSource;
+  $('macroSubtitle').innerHTML = macroData.macroSubtitle;
+  $('macroCards').innerHTML = macroData.cards.map(c =>
+    '<div style="background:#f5f6fa; padding:14px 16px; border-radius:8px;"><div style="font-size:11px;color:#5a6378;font-weight:600;">' + c.label + '</div>'
+    + (c.value ? '<div style="font-size:22px;font-weight:700;color:#2a4858;margin-top:4px;">' + c.value + (c.delta ? ' <span style="font-size:12px;color:#2c7a7b;">' + c.delta + '</span>' : '') + '</div>' : '')
+    + '<div style="font-size:' + (c.value ? '10.5px;color:#5a6378;margin-top:4px;' : '12px;color:#1a2744;margin-top:8px;line-height:1.7;') + '">' + c.note + '</div></div>').join('');
+  $('macroInsight').innerHTML = '<strong>' + macroData.basisQ + ' 핵심 동향</strong> ' + macroData.insight;
+  $('leagueBadge').textContent = macroData.leagueBadge;
+  $('leagueSource').innerHTML = '<strong>출처:</strong> ' + macroData.leagueSource;
+  $('aumSource').innerHTML = '<strong>출처:</strong> ' + macroData.aumSource;
+  $('fundBadge').textContent = macroData.fundBadge;
+  $('fundSource').innerHTML = '<strong>출처:</strong> ' + macroData.fundSource;
+  $('fundSubtitle').innerHTML = macroData.fundSubtitle;
+  $('detailSource').innerHTML = '<strong>출처:</strong> ' + macroData.detailSource;
+  $('footSource').innerHTML = '주요 출처: ' + macroData.footSource;
+})();
+// ============= EXPOSURE DATA (Secondary 부문만 추출) =============
+const exposureData = {"5": {"type": "indirect", "funds": [{"name": "보고 글로벌 세컨더리 PE 3호 (StepStone)", "commit": 23.4, "cat": "세컨더리"}, {"name": "이지스 스텝스톤 세컨더리 5호", "commit": 129.1, "cat": "세컨더리"}]}, "12": {"type": "indirect", "funds": [{"name": "유진 해밀턴레인 세컨더리 펀드 1호", "commit": 55.2, "cat": "세컨더리"}, {"name": "현대인베스트 해밀턴레인 세컨더리 PE VI", "commit": 129.3, "cat": "세컨더리"}]}, "7": {"type": "indirect", "funds": [{"name": "삼성 CIP IX (Coller 세컨더리 9호)", "commit": 129.5, "cat": "세컨더리"}]}, "15": {"type": "indirect", "funds": [{"name": "유진 포모나 세컨더리 전문투자형 1호", "commit": 112.5, "cat": "세컨더리"}]}, "1": {"type": "indirect", "funds": [{"name": "파인스트리트 아디안 ASF IX", "commit": 134.1, "cat": "세컨더리"}]}};
+function totalCommit(rank) { const e=exposureData[rank]; if(!e) return 0; return e.funds.reduce((s,f)=>s+f.commit,0); }
+// ============= ③-2 당사 보유 세컨더리 현황 (원장 기반) =============
+const holdings = [{"name": "DB 블랙락 세컨더리 SLS 2호", "first": "2024.12.26", "ccy": "USD", "commit": 143.7}, {"name": "파인스트리트 아디안 ASF IX", "first": "2024.09.19", "ccy": "USD", "commit": 134.1}, {"name": "삼성 CIP IX (COLLER 세컨더리 9호)", "first": "2024.06.25", "ccy": "USD", "commit": 129.5}, {"name": "현대인베스트해밀턴레인세컨더리PE VI", "first": "2023.09.26", "ccy": "USD", "commit": 129.3}, {"name": "이지스 스텝스톤 세컨더리 5호", "first": "2023.10.27", "ccy": "USD", "commit": 129.1}, {"name": "유진 포모나 세컨더리 전문투자형1호", "first": "2018.02.07", "ccy": "USD", "commit": 112.5}, {"name": "유진해밀턴레인세컨더리 펀드 1호", "first": "2016.10.17", "ccy": "USD", "commit": 55.2}, {"name": "보고 글로벌 세컨더리 PE 3호(STEPSTONE)", "first": "2020.03.04", "ccy": "USD", "commit": 23.4}];
+const holdMeta = {"asOf": "202606", "asOfLabel": "2026.06말", "ledger": "대체투자원장_202606.xlsx", "rankBasis": "2026.3Q"};
+(function(){
+  const f1 = x => x.toLocaleString('ko-KR',{minimumFractionDigits:1, maximumFractionDigits:1});
+  const tc = holdings.reduce((s,h)=>s+h.commit,0);
+  const card = (l,v,u,n) => '<div style="background:#f5f6fa; padding:14px 16px; border-radius:8px;"><div style="font-size:11px;color:#5a6378;font-weight:600;">%L%</div><div style="font-size:22px;font-weight:700;color:#1a2744;margin-top:4px;">%V%<span style="font-size:13px;color:#5a6378;">%U%</span></div><div style="font-size:10.5px;color:#5a6378;margin-top:4px;">%N%</div></div>'.replace('%L%',l).replace('%V%',v).replace('%U%',u).replace('%N%',n);
+  document.getElementById('secBadge').textContent = holdMeta.asOfLabel + ' 기준 · 글로벌 세컨더리 ' + holdings.length + '개 펀드';
+  const le = document.getElementById('secLedger'); if (le) le.textContent = holdMeta.ledger;
+  document.getElementById('secKpi').innerHTML =
+      card('글로벌 세컨더리 펀드 수', holdings.length, '개', '자체구분=PE 中 세컨더리分')
+    + card('총 약정금액', f1(tc), '억원', 'Total Commitment');
+  document.getElementById('secBody').innerHTML = holdings.map((h,i)=>
+    '<tr><td style="text-align:center;">' + (i+1) + '</td><td class="name-cell">' + h.name + '</td>'
+    + '<td style="text-align:center;color:#5a6378;font-variant-numeric:tabular-nums;">' + h.first + '</td>'
+    + '<td class="num" style="text-align:right;">' + f1(h.commit) + '</td></tr>').join('');
+  document.getElementById('secFoot').innerHTML =
+    '<tr style="background:#1a2744;color:#fff;font-weight:700;"><td colspan="3" style="padding:9px 11px;text-align:right;">합계 (' + holdings.length + '개 글로벌 세컨더리 펀드)</td>'
+    + '<td class="num" style="text-align:right;color:#fff;">' + f1(tc) + '</td></tr>';
+})();
+
+
+(function(){
+  const f1 = x => x.toLocaleString('ko-KR',{minimumFractionDigits:1, maximumFractionDigits:1});
+  const tc = holdings.reduce((s,h)=>s+h.commit,0);
+  const mapped = Object.keys(exposureData).length;
+  const inl = Object.values(exposureData).reduce((s,e)=>s+e.funds.length,0);
+  const k = (cls, label, val, unit, note) => '<div class="kpi ' + cls + '"><div class="label">' + label + '</div><div class="value">' + val + '<span style="font-size:13px;color:#5a6378;">' + unit + '</span></div><div class="note">' + note + '</div></div>';
+  document.getElementById('topKpi').innerHTML =
+    macroData.kpis.map((x,i)=>k('accent-' + (i+1), x.label, x.value, x.unit, x.note)).join('')
+    + k('accent-4', '자사 출자 세컨더리 GP (직접 매핑)', mapped, '개사', 'Top 30 외 운용사 건은 ③-2 참조')
+    + k('accent-5', '자사 세컨더리 PE 약정', f1(tc), '억원', '' + holdings.length + '개 펀드 (' + holdMeta.asOfLabel + ')');
+  document.getElementById('expTotalNote').innerHTML = '자사 세컨더리 출자 합계 <strong>약정 ' + f1(tc) + '억원</strong> (' + holdings.length + '개 펀드, ③-2 보유현황표 기준)';
+  document.getElementById('inlineCnt').textContent = inl;
+  document.getElementById('holdCnt').textContent = holdings.length;
+  document.querySelectorAll('[data-hm]').forEach(e => { e.textContent = holdMeta[e.dataset.hm] || ''; });
+  ['hdrMeta','aumSource','footSource'].forEach(id => { const e = document.getElementById(id); if (e) e.innerHTML = e.innerHTML.replace(/\{asOfLabel\}/g, holdMeta.asOfLabel).replace(/\{ledger\}/g, holdMeta.ledger); });
+})();
+
+const expTypeMap = { indirect:{cls:"indirect",label:"재간접"}, direct:{cls:"direct",label:"직접"}, credit:{cls:"credit",label:"사모대출"} };
+
+// ============= Macro Charts =============
+new Chart(document.getElementById('macroChart'), {
+  type: 'bar',
+  data: { labels: macroData.volChart.labels,
+    datasets: [
+      { label:'LP-led', data:macroData.volChart.lp, backgroundColor:'#2a4858', stack:'a' },
+      { label:'GP-led', data:macroData.volChart.gp, backgroundColor:'#b7791f', stack:'a' }
+    ] },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{font:{size:10}}}}, scales:{ y:{stacked:true, beginAtZero:true, grid:{color:'#eef2f9'}, ticks:{callback:v=>v+'B'}}, x:{stacked:true, grid:{display:false}}}}
+});
+new Chart(document.getElementById('mixChart'), {
+  type: 'line',
+  data: { labels: macroData.volChart.labels,
+    datasets: [
+      { label:'LP-led 비중 (%)', data:macroData.volChart.lp.map((v,i)=>Math.round(v/(v+macroData.volChart.gp[i])*100)), borderColor:'#2a4858', backgroundColor:'rgba(42,72,88,0.1)', fill:false, tension:0.3, borderWidth:2, pointRadius:5, pointBackgroundColor:'#2a4858' },
+      { label:'GP-led 비중 (%)', data:macroData.volChart.gp.map((v,i)=>100-Math.round(macroData.volChart.lp[i]/(macroData.volChart.lp[i]+v)*100)), borderColor:'#b7791f', backgroundColor:'rgba(183,121,31,0.1)', fill:false, tension:0.3, borderWidth:2, pointRadius:5, pointBackgroundColor:'#b7791f' }
+    ] },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{font:{size:10}}}}, scales:{y:{beginAtZero:true, max:100, grid:{color:'#eef2f9'}, ticks:{callback:v=>v+'%'}}, x:{grid:{display:false}}}}
+});
+
+// ============= League Table (Top 20) =============
+const leagueData = [{"rank": 1, "prev": 1, "name": "Ardian", "nameEn": "Ardian France SA", "type": "eu-indep", "aum_b": 110, "aum_display": "110 bn$", "aum_detail": "세컨더리 글로벌 1위 / 그룹 AUM 200B(2026.03)", "chief": "Dominique Senequier·Mark Benedetti (Co-CEO)"}, {"rank": 2, "prev": 2, "name": "BX Strategic Partners", "nameEn": "Blackstone Strategic Partners", "type": "us-affil", "aum_b": 100, "aum_display": "100+ bn$", "aum_detail": "Blackstone 산하. 세컨더리 AUM 1,000억$ 돌파(2026.1Q)", "chief": "Verdun Perry (Head of BX Strategic Partners)"}, {"rank": 3, "prev": 3, "name": "Lexington Partners", "nameEn": "Lexington Partners LP", "type": "us-affil", "aum_b": 82, "aum_display": "82 bn$", "aum_detail": "Franklin Templeton 산하 (2022 인수). Total capitalization 82B+ (2025.10)", "chief": "Wil Warren (President·Chief Investment Officer)"}, {"rank": 4, "prev": 4, "name": "HarbourVest", "nameEn": "HarbourVest Partners", "type": "us-indep", "aum_b": 54, "aum_display": "54 bn$ (Sec., 직전 추정)", "aum_detail": "그룹 164.5B(2026.03말) 중 세컨더리 부문(미공시·직전 추정)", "chief": "Peter Wilson·John Begg (Co-Heads Secondary)"}, {"rank": 5, "prev": 5, "name": "StepStone", "nameEn": "StepStone Group (Sec. 부문)", "type": "us-listed", "aum_b": 50, "aum_display": "50 bn$ (Sec., 직전 추정)", "aum_detail": "그룹 189B 중 세컨더리. 2007 PCG 분사", "chief": "Scott Hart (CEO Group)·Mark Maruszewski (Head of Sec.)"}, {"rank": 6, "prev": 6, "name": "Goldman Vintage", "nameEn": "Goldman Sachs Vintage Funds", "type": "us-affil", "aum_b": 50, "aum_display": "50 bn$", "aum_detail": "Goldman Sachs AM 산하. SI 50 2026 1위 (2021~25 모집 45.1B)", "chief": "Harold Hope (Global Head of Sec. at GSAM)"}, {"rank": 7, "prev": 10, "name": "Coller Capital", "nameEn": "Coller Capital Limited", "type": "eu-affil", "aum_b": 50, "aum_display": "50 bn$", "aum_detail": "EQT 산하 Coller EQT (2026.08 인수 완료). 1990 런던 설립", "chief": "Jeremy Coller (Head·CIO)"}, {"rank": 8, "prev": 7, "name": "AlpInvest", "nameEn": "AlpInvest Partners", "type": "eu-affil", "aum_b": 42, "aum_display": "42 bn$ (Sec., 직전 추정)", "aum_detail": "Carlyle 산하. AlpInvest 전체 97B(2025.06) 중 세컨더리", "chief": "Wouter Moerel·Daan Knottenbelt (Co-MPs)"}, {"rank": 9, "prev": 8, "name": "NB Secondaries", "nameEn": "Neuberger Berman Secondaries", "type": "us-indep", "aum_b": 40, "aum_display": "40 bn$ (Sec.)", "aum_detail": "NB Alternatives (130B) 중 세컨더리. NB Crossroads 시리즈", "chief": "Tristram Perkins (Global Co-Head of Secondaries)"}, {"rank": 10, "prev": "NEW", "name": "Ares Secondaries", "nameEn": "Ares Management Secondaries", "type": "us-affil", "aum_b": 38, "aum_display": "38 bn$", "aum_detail": "Ares Management(NYSE) 산하. 2021 Landmark Partners 인수", "chief": "Michael Arougheti (Ares CEO)"}, {"rank": 11, "prev": 11, "name": "Pantheon", "nameEn": "Pantheon Ventures", "type": "us-affil", "aum_b": 32, "aum_display": "32 bn$ (Sec., 직전 추정)", "aum_detail": "Affiliated Managers Group(AMG) 산하. 1982 런던 설립", "chief": "Paul Ward (CEO·MP)·Andrea Carnelli (Head of Sec.)"}, {"rank": 12, "prev": 9, "name": "Hamilton Lane Sec.", "nameEn": "Hamilton Lane Inc. (Sec. 부문)", "type": "us-listed", "aum_b": 29, "aum_display": "29 bn$ (Sec.)", "aum_detail": "HL 공시 Secondary AUM 29B. 1991 PA 설립, 2017 Nasdaq 상장", "chief": "Erik Hirsch·Juan Delgado-Moreira (Co-CEO Group)·Tom Kerr (Head Sec.)"}, {"rank": 13, "prev": 12, "name": "ICG Strategic Eq.", "nameEn": "Intermediate Capital Group", "type": "eu-listed", "aum_b": 25, "aum_display": "25 bn$ (Sec.)", "aum_detail": "ICG plc (LSE 상장) 산하. 그룹 95B 중 세컨더리", "chief": "Ricardo Lombardi (Global Head)"}, {"rank": 14, "prev": 15, "name": "CVC Secondary Partners", "nameEn": "CVC Secondary Partners", "type": "eu-affil", "aum_b": 23, "aum_display": "23 bn$ (€20bn)", "aum_detail": "CVC 산하 (舊 Glendower). PE·Credit Sec. €20B(2026.09)", "chief": "Carlo Pirzio-Biroli (Head)"}, {"rank": 15, "prev": 13, "name": "Pomona Capital", "nameEn": "Pomona Capital", "type": "us-indep", "aum_b": 16, "aum_display": "16 bn$", "aum_detail": "세컨더리 단일. 1994 NY 설립. 'Pomona Capital' 펀드 시리즈", "chief": "Michael Granoff (Founder·CEO)"}, {"rank": 16, "prev": 14, "name": "Adams Street Sec.", "nameEn": "Adams Street Partners (Sec. 부문)", "type": "us-indep", "aum_b": 15, "aum_display": "15 bn$ (Sec.)", "aum_detail": "그룹 66B 중 세컨더리. 1972 시카고 설립, 100% 직원 보유", "chief": "Jeffrey Diehl (MP Group)·Brian Murphy (Head Sec.)"}, {"rank": 17, "prev": 16, "name": "Capital Dynamics", "nameEn": "Capital Dynamics", "type": "eu-indep", "aum_b": 12, "aum_display": "12 bn$ (Sec.)", "aum_detail": "그룹 14B 중 세컨더리 중심. Swiss Zug 본사 1988", "chief": "Martin Hahn (CEO)"}, {"rank": 18, "prev": 17, "name": "TPG NewQuest", "nameEn": "TPG NewQuest Capital Partners", "type": "us-affil", "aum_b": 11, "aum_display": "11 bn$", "aum_detail": "TPG 산하 (2018 인수). <strong>Asia 세컨더리 단일 1위</strong>", "chief": "Min Lin·Darren Massara (Co-MPs)"}, {"rank": 19, "prev": 18, "name": "Whitehorse", "nameEn": "Whitehorse Liquidity Partners", "type": "us-indep", "aum_b": 11, "aum_display": "11 bn$ (NAV)", "aum_detail": "<strong>NAV Financing 단일 글로벌 1위</strong>. 2015 Toronto 설립", "chief": "Yann Robard (Founder·MP)"}, {"rank": 20, "prev": 19, "name": "17Capital", "nameEn": "17Capital LLP", "type": "eu-indep", "aum_b": 9, "aum_display": "9 bn$ (NAV)", "aum_detail": "NAV Financing 단일. 2008 London 설립, Oaktree 일부 지분", "chief": "Pierre-Antoine de Selancy (Founder·MP)"}];
+const typeMap = {
+  "us-indep":{cls:"type-indep", label:"美 독립계"},
+  "eu-indep":{cls:"type-indep", label:"EU 독립계"},
+  "us-affil":{cls:"type-affil", label:"美 자회사"},
+  "eu-affil":{cls:"type-affil", label:"EU 자회사"},
+  "us-listed":{cls:"type-listed", label:"美 상장"},
+  "eu-listed":{cls:"type-listed", label:"EU 상장"}
+};
+const maxLeagueAmt = Math.max(...leagueData.map(d=>d.aum_b));
+document.getElementById('leagueTableBody').innerHTML = leagueData.map(d=>{
+  let rk = d.rank===1?`<span class="rank-medal rank-1">1</span>`:d.rank===2?`<span class="rank-medal rank-2">2</span>`:d.rank===3?`<span class="rank-medal rank-3">3</span>`:d.rank;
+  const df=d.prev-d.rank;
+  const ch = d.prev==='NEW'?`<span class="change-up">NEW</span>`:df>0?`<span class="change-up">▲ ${df}</span>`:df<0?`<span class="change-down">▼ ${Math.abs(df)}</span>`:`<span class="change-same">—</span>`;
+  const t = typeMap[d.type];
+  const bw = (d.aum_b/maxLeagueAmt*100).toFixed(1);
+  return `<tr><td class="rank-cell">${rk}</td><td class="name-cell">${d.name}<span class="name-en">${d.nameEn}</span></td><td><span class="type-badge ${t.cls}">${t.label}</span></td><td class="amt-cell">${d.aum_display}<br><span class="amt-detail">${d.prev==='NEW'?'신규 편입':'직전 '+d.prev+'위'}</span></td><td><div class="bar-bg"><div class="bar-fill" style="width:${bw}%"></div></div><div class="amt-detail" style="text-align:left; margin-top:3px;">${d.aum_detail}</div></td><td style="text-align:center;font-size:11px;">${ch}</td><td style="font-size:11.5px;">${d.chief}</td></tr>`;
+}).join('');
+
+// ============= PE Data (30 firms) =============
+const peData = [{"rank": 1, "name": "Ardian", "nameEn": "Ardian France SA", "aum": 110, "aumDisplay": "110 bn$", "aumNote": "Secondaries·Primaries·Co-invest 플랫폼 약 1,100억$(Ardian Access 출시 공시). ASF IX 클로징 직후 Sec.&Primaries 970억$(2025.01). 그룹 AUM 2,000억$(2026.03)", "founder": "Dominique Senequier (1996)", "ceo": "Dominique Senequier (Founder·President)·Mark Benedetti (Co-CEO, 2026.05~)", "keyPeople": ["Dominique Senequier Founder President", "Vincent Gombault Senior MD Sec.", "Mathias Burghardt MD Infra", "Olivier Decannière Country Head NA"], "deals": [{"name": "ASF VIII", "year": "2020", "note": "19B 클로징 세컨더리 사상 최대 (당시)"}, {"name": "ASF IX", "year": "2025.01", "note": "300억$ 하드캡 클로징, 세컨더리 사상 최대 (465개 LP, 개인자산 22%)"}, {"name": "ASF X", "year": "2026말~27초 모집 예정", "note": "공식 모집 전 LP 사전 접촉 단계(보도) — 목표 미공시"}, {"name": "Mubadala LP Stake", "year": "2023", "note": "21억$ Mubadala 포트폴리오 매입"}, {"name": "CalPERS Portfolio (rumored)", "year": "2024~2025", "note": "수십억$ LP Stake Sale 인수 후보"}], "tier": "tier1"}, {"rank": 2, "name": "BX Strategic Partners", "nameEn": "Blackstone Strategic Partners", "aum": 100, "aumDisplay": "100+ bn$", "aumNote": "세컨더리 AUM 1,000억$ 돌파(2026.1Q 공시). SP X 160억$+ 모집(목표 220억$+, 2026.3Q 실적발표). 2000년 출범, 누적 2,350건+", "founder": "Credit Suisse Customized Fund Group (1996 출범) → 2013 Blackstone 인수", "ceo": "Verdun Perry (Head of BX Strategic Partners)·Vinod Mukhi (Senior MD)", "keyPeople": ["Verdun Perry Head", "Vinod Mukhi Senior MD", "Mike Ellsworth Senior MD", "Boyd Schoenbeck Senior MD"], "deals": [{"name": "SP VIII", "year": "2019", "note": "11.1B 클로징"}, {"name": "SP IX", "year": "2023", "note": "222억$ 클로징"}, {"name": "SP Real Estate III", "year": "2022", "note": "4.5B RE 세컨더리"}, {"name": "SP Infrastructure IV", "year": "2025.09", "note": "55억$ 클로징, 인프라 세컨더리 사상 최대"}, {"name": "SP X", "year": "2026 모집 중", "note": "160억$+ 모집 (목표 220억$+)"}], "tier": "tier1"}, {"rank": 3, "name": "Lexington Partners", "nameEn": "Lexington Partners LP", "aum": 82, "aumDisplay": "82 bn$", "aumNote": "Franklin Templeton 산하. Total capitalization 820억$+ (2025.10 공시). LCP XI Form D 제출(2025.12)", "founder": "Brent Nicklas (1994, 前 Landmark Partners) → 2022 Franklin Templeton 자회사", "ceo": "Wil Warren (President·CIO)·Lou Marinaccio (Senior MP)", "keyPeople": ["Wil Warren President CIO", "Lou Marinaccio Senior MP", "Pål Ristvedt Co-Senior Partner", "Brent Nicklas Founder Senior Advisor"], "deals": [{"name": "Lexington IX", "year": "2020", "note": "14B 클로징"}, {"name": "Lexington X", "year": "2024.01", "note": "227억$ 클로징 (목표 150억$)"}, {"name": "Co-Investment Partners VI", "year": "2025.10", "note": "46억$ 클로징 (목표 40억$)"}, {"name": "Lexington XI", "year": "2025.12 모집 개시", "note": "Form D 제출 — 목표 미공시"}, {"name": "Middle Market Investors V", "year": "2022", "note": "2.7B 미들마켓"}], "tier": "tier1"}, {"rank": 4, "name": "HarbourVest", "nameEn": "HarbourVest Partners LP", "aum": 54, "aumDisplay": "54 bn$ (Sec., 직전 추정)", "aumNote": "세컨더리 부문 AUM 미공시 — 직전 추정치 유지. 그룹 AUM 1,645억$(2026.03말). Dover Street XII 모집 중(목표 200억$)", "founder": "D. Brooks Zug·Edward W. Kane (1982, John Hancock 분사)", "ceo": "Peter Wilson·John Begg (Co-Heads Secondary)·John Toomey (CEO Group)", "keyPeople": ["Peter Wilson Co-Head Sec.", "John Begg Co-Head Sec.", "John Toomey CEO Group", "Tim Flower MD Sec."], "deals": [{"name": "Dover IX", "year": "2018", "note": "3B 클로징"}, {"name": "Dover Street XI", "year": "2024.08", "note": "151억$ 하드캡 + Secondary Overflow V 34억$ = 185억$"}, {"name": "Dover Street XII", "year": "2026 모집 중", "note": "목표 200억$, 최종 클로징 2027.4Q 예정 (PA SERS 심사자료)"}, {"name": "Mubadala JV (Asia 세컨더리)", "year": "2022", "note": "2.5억$ Mubadala 합작"}, {"name": "GP-led 다수", "year": "지속", "note": "Single-Asset CV Top 5"}], "tier": "tier1"}, {"rank": 5, "name": "StepStone", "nameEn": "StepStone Group Inc. (Sec. 부문)", "aum": 50, "aumDisplay": "50 bn$ (Sec., 직전 추정)", "aumNote": "세컨더리 부문 AUM 미공시 — 직전 추정치 유지. 2026년 구조화 비히클 31억$(03월)·첫 인프라 Sec. 펀드 SSIF 17억$(08월) 클로징", "founder": "Monte Brem·Tom Keck·Johnny Randel·Jose Fernandez (2007)", "ceo": "Scott Hart (CEO Group 2022.04~)·Mark Maruszewski (Head of Sec.)·Monte Brem (Chair)", "keyPeople": ["Scott Hart CEO Group", "Mark Maruszewski Head Sec.", "Monte Brem Chair", "Jose Fernandez Co-COO"], "deals": [{"name": "StepStone Secondary IV", "year": "2020", "note": "2.4B 클로징"}, {"name": "VC Secondaries Fund VI", "year": "2024.06", "note": "33억$ 클로징, VC 세컨더리 사상 최대"}, {"name": "Structured Solutions / SSIF", "year": "2026.03 / 2026.08", "note": "구조화 비히클 31억$ · 인프라 Sec. 17억$"}, {"name": "Greenspring Sec. 통합", "year": "2021", "note": "VC 세컨더리 부문 강화"}, {"name": "GP-led Continuation 1세대", "year": "지속", "note": "Continuation Fund 시장 Top 3"}], "tier": "tier1"}, {"rank": 6, "name": "Goldman Vintage", "nameEn": "Goldman Sachs Vintage Funds", "aum": 50, "aumDisplay": "50 bn$", "aumNote": "GSAM XIG 산하 Vintage 전략. Industry Ventures 인수 완료(2026.01.05). SI 50 2026 1위(2021~25 세컨더리 모집 451억$)", "founder": "Goldman Sachs Asset Mgmt (1998)", "ceo": "Harold Hope (Global Head of Sec. at GSAM)·Christopher Kojima (Senior MD)", "keyPeople": ["Harold Hope Global Head Sec.", "Christopher Kojima Senior MD", "Sean Brenan MD", "Jennifer Choi MD"], "deals": [{"name": "Vintage Fund VIII", "year": "2019", "note": "10.3B 클로징"}, {"name": "Vintage Fund IX", "year": "2023.09", "note": "142억$ 클로징 (+Vintage Infra 약 10억$)"}, {"name": "GP-led 메가 다수", "year": "지속", "note": "Single-Asset CV 시장 Top 5"}, {"name": "Industry Ventures 인수", "year": "2026.01", "note": "XIG 편입 완료 — VC·Tech 세컨더리 보강"}, {"name": "Direct Co-Invest", "year": "지속", "note": "Goldman 시너지"}], "tier": "tier1"}, {"rank": 7, "name": "Coller Capital", "nameEn": "Coller EQT (舊 Coller Capital)", "aum": 50, "aumDisplay": "50 bn$", "aumNote": "AUM 500억$(2026.01). EQT 인수 완료(2026.08.31) → Coller EQT, 수수료 AUM €310억. CIP IX 하드캡 125억$·플랫폼 170억$", "founder": "Jeremy Coller (1990)", "ceo": "Jeremy Coller (Head·CIO, Coller EQT)·Remy Kawkabani (Deputy MP)", "keyPeople": ["Jeremy Coller Chairman CIO", "Stephen Ziff Partner", "Adam Black Head of ESG", "Hani El-Khoury Head of Asia"], "deals": [{"name": "Coller IP VIII", "year": "2020", "note": "9B 클로징"}, {"name": "Coller IP IX", "year": "2026.01", "note": "하드캡 125억$ 최종 클로징 · 플랫폼 합산 170억$ (70% 기집행)"}, {"name": "Coller Credit Secondaries I", "year": "2023", "note": "Credit 세컨더리 1.4B"}, {"name": "EQT 인수 완료", "year": "2026.08.31", "note": "'Coller EQT' 출범 — 인수가 32억$ + 성과연동 최대 5억$"}, {"name": "GP-led Continuation 시장 주도", "year": "지속", "note": "세컨더리 글로벌 Top 5"}], "tier": "tier1"}, {"rank": 8, "name": "AlpInvest", "nameEn": "AlpInvest Partners", "aum": 42, "aumDisplay": "42 bn$ (Sec., 직전 추정)", "aumNote": "Carlyle 산하. AlpInvest 전체 970억$(2025.06). ASP VIII 150억$ 하드캡(2025.09, 공동투자·개인자산 포함 전략 합산 200억$)", "founder": "APG (네덜란드 ABP)·PGGM (1999 합작) → 2011 Carlyle 인수", "ceo": "Wouter Moerel·Daan Knottenbelt (Co-MPs)", "keyPeople": ["Wouter Moerel Co-MP", "Daan Knottenbelt Co-MP", "Volkert Doeksen 前 CEO Senior Advisor", "Tjarko Hektor Senior Partner"], "deals": [{"name": "AlpInvest Sec. Fund VII", "year": "2020", "note": "7.5B 클로징"}, {"name": "AlpInvest Secondaries Program VIII", "year": "2025.09", "note": "150억$ 하드캡 (전략 합산 200억$)"}, {"name": "Mubadala Capital Sec.", "year": "2024", "note": "10억$ Mubadala 포트폴리오 인수"}, {"name": "GP-led 다수", "year": "지속", "note": "Continuation Fund Top 5"}, {"name": "APG·PGGM Anchor LP", "year": "지속", "note": "네덜란드 연금 캡티브 LP"}], "tier": "tier1"}, {"rank": 9, "name": "NB Secondaries", "nameEn": "Neuberger Berman Secondaries", "aum": 40, "aumDisplay": "40 bn$ (Sec.)", "aumNote": "NB Alternatives 중 세컨더리 — 부문 AUM 직전 추정 유지. NB Strategic Capital II 40억$+(2025.06, GP-led) · SOF VI 모집 중(Form D 2026.11)", "founder": "Neuberger Berman (1939) / Sec. 부문은 1987~", "ceo": "Tristram Perkins (Global Co-Head of Sec.)·Ethan Falkove (Co-Head)", "keyPeople": ["Tristram Perkins Co-Head", "Ethan Falkove Co-Head", "Anthony Tutrone Global Head Alts", "Brien Smith COO Alts"], "deals": [{"name": "NB Crossroads XX", "year": "2018", "note": "5B 클로징"}, {"name": "NB SOF V", "year": "2022.09", "note": "49억$ 클로징"}, {"name": "NB SOF VI", "year": "2026 모집 중", "note": "Form D 수정 제출(2026.11) — 목표 미공시"}, {"name": "NB Strategic Capital II", "year": "2025.06", "note": "40억$+ GP-led 전용 (목표 25억$)"}, {"name": "GP-led Continuation", "year": "지속", "note": "Single-Asset CV 다수"}], "tier": "tier1"}, {"rank": 10, "name": "Ares Secondaries", "nameEn": "Ares Management Secondaries (舊 Landmark Partners)", "aum": 38, "aumDisplay": "38 bn$", "aumNote": "Ares Management 산하 세컨더리 플랫폼 AUM 380억$(2026.01). Credit Secondaries 전략 71억$(레버리지 포함, 2026.01). SI 50 2026 10위(2021~25 모집 219억$)", "founder": "Landmark Partners (1989) → Ares 인수 (2021)", "ceo": "Michael Arougheti (Ares CEO)", "keyPeople": ["Michael Arougheti Ares CEO"], "deals": [{"name": "Landmark Partners 인수", "year": "2021", "note": "Ares 세컨더리 플랫폼 출범"}, {"name": "Ares Credit Secondaries Fund", "year": "2026.01", "note": "전략 합산 71억$ (LP 지분 약 40억$, 목표 20억$)"}, {"name": "PE·RE·Infra Sec.", "year": "지속", "note": "다전략 세컨더리"}], "tier": "tier1"}, {"rank": 11, "name": "Pantheon", "nameEn": "Pantheon Ventures", "aum": 32, "aumDisplay": "32 bn$ (Sec., 직전 추정)", "aumNote": "AMG 계열. 그룹 AUM 약 840억$·PE 플랫폼 410억$. PGSF VIII 60억$ 클로징(2026.10, 목표 35억$ 대비 +71%)", "founder": "Rod Selkirk 외 (1982 런던) → 2010 AMG 인수", "ceo": "Paul Ward (CEO·MP 2018~)·Andrea Carnelli (Head of Sec.)", "keyPeople": ["Paul Ward CEO MP", "Andrea Carnelli Head Sec.", "Jeff Miller Head Co-Invest", "Susan Long McAndrews President NA"], "deals": [{"name": "Pantheon Global Sec. VI", "year": "2018", "note": "2.2B"}, {"name": "Pantheon Global Sec. VII", "year": "2023.11", "note": "32.5억$ 클로징 (목표 20억$)"}, {"name": "Pantheon Infra Sec.", "year": "2022", "note": "인프라 세컨더리 별도"}, {"name": "GP-led Continuation 다수", "year": "지속", "note": "미들·라지 Single-Asset CV"}, {"name": "Pantheon Global Sec. VIII", "year": "2026.10", "note": "60억$ 클로징, 세컨더리 사상 최대"}], "tier": "tier2"}, {"rank": 12, "name": "Hamilton Lane Sec.", "nameEn": "Hamilton Lane Inc. (Sec. 부문)", "aum": 29, "aumDisplay": "29 bn$ (Sec.)", "aumNote": "HL 공시 Secondary AUM 290억$(재량+비재량 활성 약정). 그룹 AUM 1,461억$(2025.12말). SF VII 모집 중(목표 70억$, 1차 13억$)", "founder": "Leslie Brun·Mario Giannini (1991)", "ceo": "Erik Hirsch·Juan Delgado-Moreira (Co-CEO Group)·Tom Kerr (Head of Sec.)", "keyPeople": ["Erik Hirsch Co-CEO Group", "Juan Delgado-Moreira Co-CEO Group", "Tom Kerr Head Sec.", "Hartley Rogers Chairman"], "deals": [{"name": "HL Secondary V", "year": "2020", "note": "3.9B 클로징"}, {"name": "HL Secondary VI", "year": "2024.06", "note": "56억$ 클로징 (사상 최대, 목표 50억$)"}, {"name": "HL Secondary VII", "year": "2026 모집 중", "note": "목표 70억$, 1차 클로징 13억$ (2026.08)"}, {"name": "HL Infra Secondaries", "year": "2024", "note": "인프라 세컨더리 출범"}, {"name": "Tokenization (HL Tokens)", "year": "2023~", "note": "Securitize와 PE 토큰화"}], "tier": "tier2"}, {"rank": 13, "name": "ICG Strategic Eq.", "nameEn": "Intermediate Capital Group plc", "aum": 25, "aumDisplay": "25 bn$ (Sec.)", "aumNote": "ICG plc (LSE) 산하. ICG SE V 110억$(2025.03, 증액 하드캡 — GP-led 전용 최대) + LP Secondaries", "founder": "Intermediate Capital Group (1989 메자닌 출범) / Strategic Equity는 2016~", "ceo": "Ricardo Lombardi (Global Head of Strategic Equity)·Benoît Durteste (ICG CEO·CIO)", "keyPeople": ["Andrew Hawkins Head SE", "Ricardo Lombardi Co-Head", "Benoit Durteste ICG CEO", "Vijay Bharadia MD"], "deals": [{"name": "ICG Strategic Equity IV", "year": "2022", "note": "5.5B 클로징 (당시 GP-led 시리즈 최대)"}, {"name": "ICG Strategic Equity V", "year": "2025.03", "note": "110억$ 클로징 (초기 목표 60억$)"}, {"name": "Single-Asset CV 다수", "year": "지속", "note": "GP-led Single-Asset 시장 Top 3"}, {"name": "Hg Saturn Co-Invest", "year": "2021", "note": "메가 GP-led 참여"}, {"name": "Cinven Continuation", "year": "2024", "note": "GP-led 참여"}], "tier": "tier2"}, {"rank": 14, "name": "CVC Secondary Partners", "nameEn": "CVC Secondary Partners (舊 Glendower Capital)", "aum": 23, "aumDisplay": "23 bn$ (€20bn)", "aumNote": "CVC 산하(2021 인수, Glendower에서 개편). PE·Credit Sec. AUM €200억(2026.09). SOF VI 100억$ 최종 클로징(2026.09)", "founder": "Charles Smith·Carlo Pirzio-Biroli (2017, Deutsche Bank Asset Mgmt 분사)", "ceo": "Carlo Pirzio-Biroli (Managing Partner·Head)", "keyPeople": ["Charles Smith Founder MP", "Carlo Pirzio-Biroli MP", "Adrian Millan Partner", "Lukasz Krasnopolski Partner"], "deals": [{"name": "SOF IV", "year": "2019", "note": "27억$ 클로징"}, {"name": "SOF V", "year": "2023", "note": "58억$ 클로징"}, {"name": "SOF VI", "year": "2026.09", "note": "100억$ 최종 클로징 (신규 LP 약 50%)"}, {"name": "CVC 인수", "year": "2021", "note": "CVC 산하 편입"}, {"name": "Single-Asset CV 다수", "year": "지속", "note": "GP-led 특화"}], "tier": "tier2"}, {"rank": 15, "name": "Pomona Capital", "nameEn": "Pomona Capital", "aum": 16, "aumDisplay": "16 bn$", "aumNote": "세컨더리 단일. 1994 NY 설립 (Hutton Capital Management 분사). 'Pomona Capital' 시리즈 + Pomona Investment Fund (interval fund)", "founder": "Michael Granoff (1994)", "ceo": "Michael Granoff (Founder·CEO)", "keyPeople": ["Michael Granoff Founder CEO", "Andrew Wilkinson Senior Partner", "David Smith Senior Partner", "Mike Hacker Senior Partner"], "deals": [{"name": "Pomona Capital IX", "year": "2018", "note": "1.8B 클로징"}, {"name": "Pomona Capital X", "year": "2022", "note": "2.2B 클로징"}, {"name": "Pomona Investment Fund", "year": "지속", "note": "Interval Fund (Retail LP) 5B"}, {"name": "중소형 LP-led 다수", "year": "지속", "note": "미들마켓 LP Stake Sale 특화"}, {"name": "Pomona Capital XI", "year": "2025 모집중", "note": "2.5B 목표"}], "tier": "tier2"}, {"rank": 16, "name": "Adams Street Sec.", "nameEn": "Adams Street Partners (Sec. 부문)", "aum": 15, "aumDisplay": "15 bn$ (Sec.)", "aumNote": "그룹 총 66B 중 세컨더리. 1972 시카고 설립, 50+ 년 업력. 100% 직원 보유 · Global Secondary Fund 8 27억$(2026.08, 목표 대비 +35%)", "founder": "Bruce Adams·Tom Adams (1972, Brinson Partners 분사)", "ceo": "Jeffrey Diehl (MP Group)·Brian Murphy (Head of Sec.)", "keyPeople": ["Jeffrey Diehl MP Group", "Brian Murphy Head Sec.", "Sunil Mishra Head Asia·Pacific", "Kelly Meldrum CFO"], "deals": [{"name": "Adams Street Sec. Fund VII", "year": "2023", "note": "3.2B 클로징"}, {"name": "Global Secondary Fund 8", "year": "2026.08", "note": "27억$ 클로징 (목표 대비 +35%)"}, {"name": "Adams Street Global Fund Series", "year": "지속", "note": "PE FoF Flagship 24+ vintage"}, {"name": "Asia Direct Co-Invest", "year": "지속", "note": "Asia·Pacific 강점"}, {"name": "Venture·Growth Sec.", "year": "지속", "note": "VC 세컨더리"}], "tier": "tier2"}, {"rank": 17, "name": "Capital Dynamics", "nameEn": "Capital Dynamics Group", "aum": 12, "aumDisplay": "12 bn$ (Sec.)", "aumNote": "Swiss Zug 본사 1988 설립. PE + Clean Energy Infra + Private Credit 다전략. 세컨더리 부문 12B", "founder": "Thomas Kubr (1988, UBS 분사) / 현재 Martin Hahn CEO", "ceo": "Martin Hahn (CEO 2024~)", "keyPeople": ["Martin Hahn CEO", "Thomas Kubr Founder Chairman", "Mauro Pfister Head Sec.", "Andrew Bernstein Head NA"], "deals": [{"name": "CD Sec. Fund III", "year": "2018", "note": "2B 클로징"}, {"name": "CD Sec. Fund IV", "year": "2022", "note": "3B 클로징"}, {"name": "Clean Energy Infra Sec.", "year": "지속", "note": "재생E 세컨더리 5B+"}, {"name": "중소형 LP-led", "year": "지속", "note": "미들마켓 특화"}, {"name": "한국 LP 출자 사례 多 (신한 등)", "year": "지속", "note": "한국 LP 경험 풍부"}], "tier": "tier2"}, {"rank": 18, "name": "TPG NewQuest", "nameEn": "TPG NewQuest Capital Partners", "aum": 11, "aumDisplay": "11 bn$", "aumNote": "TPG 산하 (2018 인수). Asia 세컨더리 단일 1위. 2011 Bank of America Merrill Lynch Asia PE 분사", "founder": "Min Lin·Darren Massara·Bonnie Lo 외 (2011 BoA ML Asia PE 분사)", "ceo": "Min Lin·Darren Massara (Co-MPs)·Bonnie Lo (Partner)", "keyPeople": ["Min Lin Co-MP", "Darren Massara Co-MP", "Bonnie Lo Partner", "Cheng Lim MD"], "deals": [{"name": "NewQuest Asia Fund IV", "year": "2022", "note": "3.2B Asia 세컨더리 단일 최대"}, {"name": "NewQuest Asia Fund V", "year": "2025 모집중", "note": "3.5B 목표"}, {"name": "Bain Capital Asia LP Stake", "year": "2023", "note": "Asia LP Stake Sale 다수"}, {"name": "China·India·SEA GP-led", "year": "지속", "note": "Asia GP-led 시장 주도"}, {"name": "한국 PE 세컨더리 관심", "year": "지속", "note": "국내 GP-led 모니터링"}], "tier": "tier2"}, {"rank": 19, "name": "Whitehorse", "nameEn": "Whitehorse Liquidity Partners", "aum": 11, "aumDisplay": "11 bn$ (NAV)", "aumNote": "NAV Financing 단일 글로벌 1위. 2015 Toronto 설립. PE LP 또는 GP NAV 담보 대출 (Preferred Equity 구조) · Fund VI 모집 중(목표 60억$)", "founder": "Yann Robard (2015, 前 CPPIB Sec. Head)", "ceo": "Yann Robard (Founder·MP)·Bob Long (Co-Founder)", "keyPeople": ["Yann Robard Founder MP", "Bob Long Co-Founder", "Tom Brown MD", "Sumeet Bhambri MD"], "deals": [{"name": "Whitehorse Liquidity Partners IV", "year": "—", "note": "40억$ 하드캡 클로징"}, {"name": "Whitehorse Liquidity Partners V", "year": "2023.07", "note": "53억$ 클로징 (목표 50억$)"}, {"name": "NAV Loans 누적", "year": "지속", "note": "PE LP·GP에 NAV 담보 100+ 거래"}, {"name": "Preferred Equity 구조", "year": "지속", "note": "신용 등급 8~10% 수익률"}, {"name": "GP-led 대안 (Continuation Fund 회피)", "year": "지속", "note": "LP 분배·유동성 도구"}], "tier": "tier2"}, {"rank": 20, "name": "17Capital", "nameEn": "17Capital LLP", "aum": 9, "aumDisplay": "9 bn$ (NAV)", "aumNote": "NAV Financing 전문. 2008 London 설립, Oaktree 전략적 파트너. Strategic Lending Fund 6 55억$(2025.07)·Credit Fund 2 75억$(2026.03)", "founder": "Pierre-Antoine de Selancy 외 (2008)", "ceo": "Pierre-Antoine de Selancy (Founder·MP)·Augustin Duhamel (MP)", "keyPeople": ["Pierre-Antoine de Selancy Founder MP", "Augustin Duhamel MP", "Olivier Boyadjian Partner", "Massimo Ferrari Partner"], "deals": [{"name": "17Capital Fund 5", "year": "2021.07", "note": "29억$ 클로징"}, {"name": "Strategic Lending Fund 6", "year": "2025.07", "note": "55억$ 클로징, NAV 금융 펀드 최대(당시)"}, {"name": "PE NAV Loans 누적 200+", "year": "지속", "note": "NAV Financing 1세대"}, {"name": "Oaktree 일부 지분", "year": "지속", "note": "Oaktree 인프라 활용"}, {"name": "Credit Fund 2", "year": "2026.03", "note": "75억$ 클로징, NAV 대출 펀드 사상 최대"}], "tier": "tier2"}, {"rank": 21, "name": "Industry Ventures", "nameEn": "Industry Ventures (Goldman Sachs XIG 산하)", "aum": 8, "aumDisplay": "8 bn$ (Tech Sec.)", "aumNote": "Goldman Sachs 인수 완료(2026.01.05) — XIG 편입. Tech·VC 세컨더리 특화. 2000 SF 설립", "founder": "Hans Swildens (2000)", "ceo": "Hans Swildens (Founder·CEO)", "keyPeople": ["Hans Swildens Founder CEO", "Roland Reynolds MP", "Sam Tidswell-Norrish MD", "Ira Simkhovitch Partner"], "deals": [{"name": "Industry Ventures Sec. IX", "year": "2021", "note": "850M 클로징"}, {"name": "Industry Ventures Sec. X", "year": "2024", "note": "1.5B 클로징"}, {"name": "Tech 세컨더리 단일 1위", "year": "지속", "note": "Late-stage VC LP Stake 특화"}, {"name": "Direct Co-Invest Tech", "year": "지속", "note": "Direct Sec. 별도"}, {"name": "Goldman Sachs 인수", "year": "2026.01", "note": "XIG(외부운용사 플랫폼) 편입"}], "tier": "tier3"}, {"rank": 22, "name": "Manulife", "nameEn": "Manulife Investment Mgmt", "aum": 7, "aumDisplay": "7 bn$ (Sec.)", "aumNote": "Manulife Financial (캐나다 보험) 산하. PE FoF + Sec. + Co-Invest. 캐나다·미국 중심", "founder": "Manulife Financial Corp.", "ceo": "Manulife IM PE 부문 (Roy Gori CEO Manulife Group)", "keyPeople": ["Jeff Hammer Co-Head Sec. (前 Lehman)", "Paul Sanabria Co-Head Sec.", "Roy Gori Manulife Group CEO"], "deals": [{"name": "Manulife Sec. Fund III", "year": "2020", "note": "1.1B"}, {"name": "Manulife Sec. Fund IV", "year": "2023", "note": "1.5B"}, {"name": "Manulife Captive LP", "year": "지속", "note": "보험 영구자본 시너지"}, {"name": "미들마켓 LP-led", "year": "지속", "note": "중소형 LP Stake"}, {"name": "Co-Invest", "year": "지속", "note": "Direct 코인베스트"}], "tier": "tier3"}, {"rank": 23, "name": "LGT Capital Partners", "nameEn": "LGT Capital Partners (Crown 시리즈)", "aum": 6, "aumDisplay": "6 bn$ (Sec.)", "aumNote": "LGT Group (리히텐슈타인 王家) 산하 Crown 시리즈. 그룹 100B+ 중 세컨더리 6B. ESG·Impact 강점", "founder": "LGT Group (Liechtenstein Princely House)", "ceo": "Tycho Sneyers (CEO LGT Capital Partners)·Ivan Vercoutere (Senior Partner Sec.)", "keyPeople": ["Tycho Sneyers CEO", "Ivan Vercoutere Senior Partner", "Tobias Bracher Partner", "Tilman Donath Partner"], "deals": [{"name": "Crown Secondaries Plus II", "year": "2020", "note": "2.2B"}, {"name": "Crown Secondaries Plus III", "year": "2023", "note": "3.3B"}, {"name": "Crown Co-Investment", "year": "지속", "note": "Direct Co-Invest 별도"}, {"name": "ESG·Impact 통합", "year": "지속", "note": "Impact 세컨더리 선도"}, {"name": "LGT Princely Family Anchor", "year": "지속", "note": "왕가 Anchor LP"}], "tier": "tier3"}, {"rank": 24, "name": "Committed Advisors", "nameEn": "Committed Advisors SAS", "aum": 6, "aumDisplay": "5.5 bn$ (€5bn)", "aumNote": "파리 본사 2010 설립. 부티크 세컨더리 (LP-led + GP-led 미들마켓). EU 특화", "founder": "Daniel Benin·Barthélémy de Beauvoir (2010)", "ceo": "Daniel Benin·Barthélémy de Beauvoir (Co-Founder MPs)", "keyPeople": ["Daniel Benin Co-Founder MP", "Barthélémy de Beauvoir Co-Founder MP", "Catherine Lewis La Torre Senior Advisor", "Olivier Renault Partner"], "deals": [{"name": "Committed Advisors IV", "year": "2020", "note": "1.3B"}, {"name": "Committed Advisors V", "year": "2023", "note": "2.2B 클로징 시리즈 최대"}, {"name": "미들마켓 LP-led EU 특화", "year": "지속", "note": "EU 부티크 LP Stake"}, {"name": "GP-led Single-Asset", "year": "지속", "note": "미들마켓 CV"}, {"name": "한국·Asia LP 확대", "year": "2023~", "note": "Asia 출자 확대"}], "tier": "tier3"}, {"rank": 25, "name": "Hollyport Capital", "nameEn": "Hollyport Capital LLP", "aum": 5, "aumDisplay": "5 bn$", "aumNote": "London 본사 1999 설립. 부티크 'Mid-Late stage Tail-end' 세컨더리 특화 (vintage 8~12년 펀드 인수)", "founder": "John Carter (1999)", "ceo": "John Carter (Founder·MP)·Gabriel Hodel (Partner)", "keyPeople": ["John Carter Founder MP", "Gabriel Hodel Partner", "Mike Niemiec Partner", "David Wachter MD"], "deals": [{"name": "Hollyport VIII", "year": "2022", "note": "1.6B"}, {"name": "Hollyport VII", "year": "2019", "note": "1.0B"}, {"name": "Tail-end 세컨더리 단일 특화", "year": "지속", "note": "vintage 8~12년 펀드 LP Stake 인수"}, {"name": "빠른 회수 (만기 3~4년)", "year": "지속", "note": "IRR 15%+, DPI 2.0+"}, {"name": "중소형 LP-led", "year": "지속", "note": "미들마켓 부티크"}], "tier": "tier3"}, {"rank": 26, "name": "W Capital Partners", "nameEn": "W Capital Partners", "aum": 5, "aumDisplay": "5 bn$", "aumNote": "NY 본사 2001 설립. <strong>Direct Secondaries 단일 특화</strong> (LP 또는 GP 보유 PE 포트폴리오 회사 직접 인수)", "founder": "David Wachter·Stephen Wertheimer (2001)", "ceo": "David Wachter·Stephen Wertheimer (Co-Founder MPs)", "keyPeople": ["David Wachter Co-Founder MP", "Stephen Wertheimer Co-Founder MP", "Jeffrey Bernstein Partner", "Robert Migliorino Partner"], "deals": [{"name": "W Capital Partners V", "year": "2021", "note": "1.6B"}, {"name": "W Capital Partners VI", "year": "2024", "note": "2B 모집중"}, {"name": "Direct Secondaries 단일", "year": "지속", "note": "LP의 GP 펀드 보유 회사 직접 인수"}, {"name": "GP-Continuation 직접 참여", "year": "지속", "note": "Single-Asset CV Anchor"}, {"name": "미들마켓 Direct", "year": "지속", "note": "성장 단계 회사 인수"}], "tier": "tier3"}, {"rank": 27, "name": "Newbury Partners", "nameEn": "Newbury Partners LLC", "aum": 5, "aumDisplay": "5 bn$", "aumNote": "Stamford 본사 2006 설립. 세컨더리 부티크 (소형 LP-led + GP-led 미들마켓)", "founder": "Richard P. Lichter (2006, 前 Auda Advisors)", "ceo": "Richard P. Lichter (Founder·MP)", "keyPeople": ["Richard Lichter Founder MP", "Joseph C. Marks Partner", "Justin Pollack Partner", "Reade Gauthier Partner"], "deals": [{"name": "Newbury V", "year": "2018", "note": "1.5B"}, {"name": "Newbury VI", "year": "2022", "note": "1.7B"}, {"name": "중소형 LP-led 특화", "year": "지속", "note": "100~500M LP Stake 인수"}, {"name": "미들마켓 GP-led", "year": "지속", "note": "Single-Asset CV 미들"}, {"name": "Newbury VII", "year": "2025 모집중", "note": "2.5B 목표"}], "tier": "tier3"}, {"rank": 28, "name": "Five Arrows Sec.", "nameEn": "Five Arrows Secondary Opportunities (Rothschild)", "aum": 4, "aumDisplay": "4 bn$ (Sec.)", "aumNote": "Rothschild & Co Merchant Banking 산하 세컨더리. 그룹 25B 중 4B. EU 미들마켓 특화", "founder": "Rothschild & Co Merchant Banking", "ceo": "Five Arrows Sec. team (Edouard Veber Head Sec.)", "keyPeople": ["Edouard Veber Head Sec.", "Robert Daussun MD", "Jean-Marc Touchard Partner", "Rothschild Family 후원"], "deals": [{"name": "FASO V", "year": "2021", "note": "1.3B"}, {"name": "FASO VI", "year": "2024", "note": "1.8B"}, {"name": "EU 미들마켓 Sec. 단일", "year": "지속", "note": "Rothschild 네트워크 활용"}, {"name": "GP-led Anchor 다수", "year": "지속", "note": "Single-Asset CV EU"}, {"name": "한국 출자 사례 (이지스 등)", "year": "지속", "note": "한국 LP 출자 경험"}], "tier": "tier3"}, {"rank": 29, "name": "Wilshire PE Sec.", "nameEn": "Wilshire Private Markets (Sec. 부문)", "aum": 4, "aumDisplay": "4 bn$ (Sec.)", "aumNote": "Wilshire Associates 산하 Private Markets. 그룹 22B 중 세컨더리 4B. NA 미들마켓 특화", "founder": "Wilshire Associates (1972 LA) → Private Markets 부문 1996~", "ceo": "Jonathan Roth (President·MP Wilshire PM)·Tom Murphy (Head Sec.)", "keyPeople": ["Jonathan Roth President MP", "Tom Murphy Head Sec.", "Wilshire Associates 모회사", "Bruno Raschle Senior Advisor"], "deals": [{"name": "Wilshire Sec. Fund III", "year": "2020", "note": "1.5B"}, {"name": "Wilshire Sec. Fund IV", "year": "2023", "note": "2B"}, {"name": "NA 미들마켓 LP-led", "year": "지속", "note": "중소 LP Stake"}, {"name": "Wilshire PE FoF 시너지", "year": "지속", "note": "FoF 산하 세컨더리"}, {"name": "GP-led 미들마켓", "year": "지속", "note": "Single-Asset CV"}], "tier": "tier3"}, {"rank": 30, "name": "Glouston Capital", "nameEn": "Glouston Capital Partners", "aum": 3.5, "aumDisplay": "3.5 bn$", "aumNote": "Boston 본사 2017 설립. 부티크 세컨더리 (LP-led + GP-led, 미들마켓 특화)", "founder": "Adam Smith·John Wesley 외 (2017)", "ceo": "Adam Smith·John Wesley (Co-Founder MPs)", "keyPeople": ["Adam Smith Co-Founder", "John Wesley Co-Founder", "Senior 멤버 다수", "2017 신생 부티크"], "deals": [{"name": "Glouston I", "year": "2019", "note": "800M"}, {"name": "Glouston II", "year": "2022", "note": "1.3B"}, {"name": "Glouston III", "year": "2024", "note": "1.4B"}, {"name": "미들마켓 부티크", "year": "지속", "note": "중소 LP Stake"}, {"name": "신생 GP", "year": "성장 중", "note": "부티크 세컨더리 신규"}], "tier": "tier3"}];
+
+// ============= ③ AUM Distribution + Exposure Chart =============
+const aumChartBody = document.getElementById('aumChartBody');
+const BAR_MAX = 60; // 60B 캡 (Ardian 115B 캡)
+const dataForChart = peData.slice().sort((a,b) => b.aum - a.aum);
+
+aumChartBody.innerHTML = dataForChart.map(p => {
+  const exp = exposureData[p.rank];
+  const rowCls = exp ? 'aum-row invested' : 'aum-row';
+  const tierCls = p.tier==='tier1'?'tier1':p.tier==='tier2'?'tier2':p.tier==='tier3'?'tier3':'tier4';
+
+  let barHTML;
+  if (p.aum > BAR_MAX) {
+    barHTML = `<div class="aum-bar tier1" style="width:100%; background: linear-gradient(90deg, #2a4858 0%, #2a4858 90%, #c0392b 90%, #c0392b 100%);"></div>`;
+  } else {
+    const w = (p.aum / BAR_MAX * 100).toFixed(1);
+    barHTML = `<div class="aum-bar ${tierCls}" style="width:${w}%;"></div>`;
+  }
+
+  let aumText;
+  if (p.aum > BAR_MAX) {
+    aumText = `<div class="aum-amount" style="color:#c0392b;">${p.aumDisplay}<br><span style="font-size:9.5px;color:#c0392b;font-weight:700;">⚡ 막대 캡 처리</span></div>`;
+  } else {
+    aumText = `<div class="aum-amount">${p.aumDisplay}</div>`;
+  }
+
+  let expHTML;
+  if (exp) {
+    const tagInfo = expTypeMap[exp.type];
+    const fundsHTML = exp.funds.map(f =>
+      `<div style="margin-bottom:3px;"><span style="font-weight:600;color:#2a4858;font-size:10.5px;">${f.name}</span> <span class="exp-tag indirect" style="font-size:8.5px;">${f.cat}</span><br><span style="font-size:10.5px; color:#5a6378;">약정 <strong style="color:#b7791f;">${f.commit.toFixed(1)}억</strong></span></div>`
+    ).join('');
+    const total = totalCommit(p.rank).toFixed(1);
+    const summary = exp.funds.length > 1
+      ? `<div style="border-top:1px dashed #b7791f; margin-top:4px; padding-top:4px; font-size:10.5px;color:#2a4858;"><strong>합계: 약정 ${total}억 (${exp.funds.length}개 펀드)</strong></div>`
+      : '';
+    expHTML = `<div class="exp-box"><div class="exp-label">자사 익스포저 <span class="exp-tag ${tagInfo.cls}" style="font-size:8.5px;margin-left:3px;">${tagInfo.label}</span></div>${fundsHTML}${summary}</div>`;
+  } else {
+    expHTML = `<span class="no-exp">— 익스포저 없음 —</span>`;
+  }
+
+  return `<div class="${rowCls}">
+    <div class="aum-rank">${p.rank}</div>
+    <div class="aum-gp-name">${p.name}<span class="en">${p.nameEn}</span></div>
+    <div class="aum-bar-track">${barHTML}</div>
+    ${aumText}
+    <div class="aum-exposure">${expHTML}</div>
+  </div>`;
+}).join('');
+
+// ============= ④ Strategy Heatmap (6 types) =============
+const typeList = ["LP-led", "GP-led / CV", "Direct Sec.", "Credit Sec.", "NAV Fin.", "Infra/RE Sec."];
+const heatmapData = [{"name": "Ardian", "vals": [5, 4, 3, 2, 1, 4]}, {"name": "BX Strategic Partners", "vals": [4, 5, 2, 2, 1, 4]}, {"name": "Lexington Partners", "vals": [5, 3, 2, 0, 0, 1]}, {"name": "HarbourVest", "vals": [4, 4, 3, 1, 0, 2]}, {"name": "StepStone (Sec.)", "vals": [4, 5, 2, 1, 1, 3]}, {"name": "Goldman Vintage", "vals": [4, 4, 3, 0, 0, 2]}, {"name": "Coller Capital", "vals": [5, 4, 2, 3, 0, 1]}, {"name": "AlpInvest", "vals": [4, 4, 3, 1, 0, 2]}, {"name": "NB Secondaries", "vals": [4, 4, 2, 1, 0, 1]}, {"name": "Ares Secondaries", "vals": [3, 3, 3, 3, 3, 3], "_provisional": true}, {"name": "Pantheon", "vals": [4, 4, 2, 1, 0, 3]}, {"name": "Hamilton Lane Sec.", "vals": [4, 4, 2, 1, 1, 2]}, {"name": "ICG Strategic Eq.", "vals": [2, 5, 3, 2, 1, 1]}, {"name": "CVC Secondary Partners", "vals": [3, 5, 2, 0, 0, 0]}, {"name": "Pomona Capital", "vals": [5, 2, 1, 0, 0, 0]}, {"name": "Adams Street Sec.", "vals": [3, 4, 2, 1, 0, 1]}, {"name": "Capital Dynamics", "vals": [4, 3, 1, 1, 0, 3]}, {"name": "TPG NewQuest", "vals": [4, 4, 3, 0, 0, 1]}, {"name": "Whitehorse", "vals": [1, 1, 0, 1, 5, 0]}, {"name": "17Capital", "vals": [1, 1, 0, 1, 5, 0]}];
+const hmHTML = `<div class="hm-header"><div>운용사</div>${typeList.map(s=>`<div>${s}</div>`).join('')}</div>
+${heatmapData.map(r=>`<div class="hm-row"><div class="hm-name">${r.name}</div>${r.vals.map(v=>`<div class="hm-cell h${v}">${v>0?'★'.repeat(v):'·'}</div>`).join('')}</div>`).join('')}`;
+document.getElementById('heatmap').innerHTML = hmHTML;
+
+// Strategy Table (20)
+const strategyData = [{"rank": 1, "name": "Ardian", "strat": ["lpled", "gpled", "infra"], "deal": "5~30억$ (LP)", "region": "EU 50% / NA 35% / Asia 15%", "focus": "세컨더리 글로벌 1위·다전략·Infra Sec.", "exp": "없음"}, {"rank": 2, "name": "BX Strategic Partners", "strat": ["gpled", "lpled", "infra"], "deal": "5~25억$", "region": "NA 60% / EU 30% / Asia 10%", "focus": "Blackstone 산하·GP-led Top 3·RE Sec.", "exp": "없음"}, {"rank": 3, "name": "Lexington Partners", "strat": ["lpled", "gpled"], "deal": "3~25억$", "region": "NA 60% / EU 25% / Asia 15%", "focus": "LP-led 단일 특화·Franklin Templeton 자회사", "exp": "없음"}, {"rank": 4, "name": "HarbourVest", "strat": ["lpled", "gpled", "direct"], "deal": "3~15억$", "region": "NA 55% / EU 30% / Asia 15%", "focus": "Primary+Sec.+Direct 통합·Dover 시리즈", "exp": "없음"}, {"rank": 5, "name": "StepStone (Sec.)", "strat": ["gpled", "lpled", "infra"], "deal": "FoF·Sec. 통합", "region": "NA 50% / EU 30% / Asia 20%", "focus": "GP-led Continuation 1세대·다지역 FoF", "exp": "152.5억 (보고·이지스 StepStone)"}, {"rank": 6, "name": "Goldman Vintage", "strat": ["lpled", "gpled", "direct"], "deal": "5~30억$", "region": "NA 60% / EU 25% / Asia 15%", "focus": "Goldman 시너지·Vintage 1998~", "exp": "없음"}, {"rank": 7, "name": "Coller Capital", "strat": ["lpled", "gpled", "credit"], "deal": "3~20억$", "region": "EU 40% / NA 40% / Asia 20%", "focus": "세컨더리 1세대·Credit Sec. 신설", "exp": "129.5억 (삼성 CIP IX)"}, {"rank": 8, "name": "AlpInvest", "strat": ["lpled", "gpled", "direct"], "deal": "3~20억$", "region": "EU 45% / NA 40% / Asia 15%", "focus": "Carlyle 산하·APG/PGGM Anchor LP", "exp": "없음"}, {"rank": 9, "name": "NB Secondaries", "strat": ["lpled", "gpled"], "deal": "3~15억$", "region": "NA 60% / EU 30% / Asia 10%", "focus": "NB Crossroads 시리즈·NB Alts 통합", "exp": "없음"}, {"rank": 10, "name": "Ares Secondaries", "strat": ["lpled", "gpled", "credit", "infra"], "deal": "미공시", "region": "미공시", "focus": "PE·Credit·RE·Infra 다전략 세컨더리 (舊 Landmark)", "exp": "없음"}, {"rank": 11, "name": "Pantheon", "strat": ["lpled", "gpled", "infra"], "deal": "1~10억$", "region": "NA 50% / EU 35% / Asia 15%", "focus": "AMG 산하·Infra Sec. 별도", "exp": "없음"}, {"rank": 12, "name": "Hamilton Lane Sec.", "strat": ["lpled", "gpled", "infra"], "deal": "2~10억$", "region": "NA 55% / EU 25% / Asia 20%", "focus": "FoF 통합·Tokenization 선도", "exp": "184.5억 (유진·현대인베 HL)"}, {"rank": 13, "name": "ICG Strategic Eq.", "strat": ["gpled", "direct"], "deal": "3~20억$", "region": "EU 50% / NA 40% / Asia 10%", "focus": "Single-Asset CV 단일 특화·GP-led Top 3", "exp": "없음"}, {"rank": 14, "name": "CVC Secondary Partners", "strat": ["gpled", "lpled"], "deal": "2~15억$", "region": "EU 60% / NA 30% / Asia 10%", "focus": "CVC 산하·Single-Asset CV 특화", "exp": "없음"}, {"rank": 15, "name": "Pomona Capital", "strat": ["lpled"], "deal": "0.5~3억$ (Mid)", "region": "NA 70% / EU 25% / Asia 5%", "focus": "미들마켓 LP-led 단일·Interval Fund", "exp": "112.5억 (유진 포모나)"}, {"rank": 16, "name": "Adams Street Sec.", "strat": ["lpled", "gpled", "direct"], "deal": "2~10억$", "region": "NA 55% / EU 25% / Asia 20%", "focus": "PE FoF 통합·100% 직원 보유", "exp": "없음"}, {"rank": 17, "name": "Capital Dynamics", "strat": ["lpled", "infra"], "deal": "1~5억$", "region": "EU 50% / NA 40% / Asia 10%", "focus": "Clean Energy Sec.·중소 LP-led", "exp": "없음"}, {"rank": 18, "name": "TPG NewQuest", "strat": ["lpled", "gpled", "direct"], "deal": "3~20억$", "region": "Asia 80% / NA·EU 20%", "focus": "Asia 세컨더리 단일 1위", "exp": "없음"}, {"rank": 19, "name": "Whitehorse", "strat": ["nav"], "deal": "0.5~3억$ NAV Loan", "region": "NA 70% / EU 25% / Asia 5%", "focus": "NAV Financing 단일 글로벌 1위", "exp": "없음"}, {"rank": 20, "name": "17Capital", "strat": ["nav"], "deal": "0.5~3억$ NAV Loan", "region": "EU 50% / NA 40% / Asia 10%", "focus": "NAV Financing 1세대·Oaktree 지분", "exp": "없음"}];
+const stratLabel = {
+  lpled:{cls:"strat-lpled",label:"LP-led"},
+  gpled:{cls:"strat-gpled",label:"GP-led / CV"},
+  direct:{cls:"strat-direct",label:"Direct Sec."},
+  credit:{cls:"strat-credit",label:"Credit Sec."},
+  nav:{cls:"strat-nav",label:"NAV Financing"},
+  tech:{cls:"strat-tech",label:"Tech·VC Sec."},
+  asia:{cls:"strat-asia",label:"Asia 특화"},
+  infra:{cls:"strat-infra",label:"Infra·RE Sec."}
+};
+document.getElementById('strategyTableBody').innerHTML = strategyData.map(d=>{
+  const sb = d.strat.map(s=>{ const i=stratLabel[s]; return `<span class="strat-badge ${i.cls}">${i.label}</span>`; }).join('');
+  const expCls = d.exp==="없음" ? "color:#8089a0;font-size:11px;" : "color:#b7791f;font-weight:600;font-size:11.5px;";
+  return `<tr><td class="name-cell">${d.name}</td><td><div class="strat-badges">${sb}</div></td><td>${d.deal}</td><td style="font-size:11.5px;">${d.region}</td><td style="font-size:11.5px;">${d.focus}</td><td style="${expCls}">${d.exp}</td></tr>`;
+}).join('');
+
+// Strategy & Type charts
+const strategyCounts = {};
+strategyData.forEach(d => d.strat.forEach(s => { strategyCounts[s] = (strategyCounts[s]||0)+1; }));
+new Chart(document.getElementById('strategyChart'), {
+  type: 'bar',
+  data: { labels: Object.keys(strategyCounts).map(k=>stratLabel[k].label), datasets:[{ data: Object.values(strategyCounts), backgroundColor:['#2a4858','#b7791f','#2c7a7b','#6b46c1','#742a2a','#e6e9f5','#fef3e6','#f0e6f3'], borderRadius:3 }] },
+  options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true, grid:{color:'#eef2f9'}}, y:{grid:{display:false}}}}
+});
+const typeCounts = typeList.map((t,i) => ({ name:t, count: heatmapData.filter(r=>r.vals[i]>=3).length }));
+new Chart(document.getElementById('typeChart'), {
+  type: 'bar',
+  data: { labels: typeCounts.map(s=>s.name), datasets:[{ data: typeCounts.map(s=>s.count), backgroundColor:'#2c7a7b', borderRadius:3 }] },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, grid:{color:'#eef2f9'}}, x:{grid:{display:false}, ticks:{font:{size:10}, maxRotation:35, minRotation:35}}}}
+});
+
+// ============= ⑤ Flagship Secondary Fund Performance Tracker =============
+const perfData = [{"gp": "Ardian Secondary Fund (ASF)", "isGp": true}, {"vintage": "2024", "fund": "ASF IX", "size": "$30B", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "투자 초기 (J-Curve)"}, {"vintage": "2020", "fund": "ASF VIII", "size": "$19B", "irr": 19, "irrTag": "high", "moic": 1.5, "dpi": 0.8, "tvpi": 1.5, "note": "Top-Quartile, 회수 진행 활발"}, {"vintage": "2016", "fund": "ASF VII", "size": "$10.8B", "irr": 17, "irrTag": "med", "moic": 1.7, "dpi": 1.5, "tvpi": 1.7, "note": "부분 만기, DPI 1.5x"}, {"gp": "Blackstone Strategic Partners (SP)", "isGp": true}, {"vintage": "2023", "fund": "SP IX", "size": "$25B", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "투자 초기"}, {"vintage": "2019", "fund": "SP VIII", "size": "$11.1B", "irr": 18, "irrTag": "med", "moic": 1.4, "dpi": 0.7, "tvpi": 1.5, "note": "GP-led 비중 높음"}, {"vintage": "2015", "fund": "SP VII", "size": "$7.5B", "irr": 15, "irrTag": "med", "moic": 1.6, "dpi": 1.3, "tvpi": 1.6, "note": "부분 만기, DPI 1.3x"}, {"gp": "Lexington Partners (Capital Partners)", "isGp": true}, {"vintage": "2023", "fund": "Lexington Capital X", "size": "$22.7B", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "투자 초기"}, {"vintage": "2019", "fund": "Lexington Capital IX", "size": "$14B", "irr": 18, "irrTag": "med", "moic": 1.4, "dpi": 0.6, "tvpi": 1.5, "note": "LP-led 단일 특화 펀드"}, {"vintage": "2014", "fund": "Lexington Capital VIII", "size": "$10.1B", "irr": 15, "irrTag": "med", "moic": 1.7, "dpi": 1.4, "tvpi": 1.7, "note": "부분 만기, DPI 1.4x"}, {"gp": "HarbourVest (Dover Street)", "isGp": true}, {"vintage": "2022", "fund": "Dover X", "size": "$4.5B", "irr": null, "irrTag": "early", "moic": 1.1, "dpi": 0.05, "tvpi": 1.1, "note": "투자 초기"}, {"vintage": "2018", "fund": "Dover IX", "size": "$3B", "irr": 17, "irrTag": "med", "moic": 1.5, "dpi": 0.9, "tvpi": 1.5, "note": "부분 만기 진행"}, {"vintage": "2014", "fund": "Dover VIII", "size": "$3.6B", "irr": 14, "irrTag": "low", "moic": 1.6, "dpi": 1.5, "tvpi": 1.6, "note": "부분 만기, DPI 1.5x"}, {"gp": "StepStone Secondary", "isGp": true}, {"vintage": "2024", "fund": "StepStone Sec. V", "size": "$5B", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "투자 초기"}, {"vintage": "2020", "fund": "StepStone Sec. IV", "size": "$2.4B", "irr": 18, "irrTag": "med", "moic": 1.4, "dpi": 0.6, "tvpi": 1.5, "note": "GP-led 비중 높음"}, {"vintage": "2017", "fund": "StepStone Sec. III", "size": "$1.7B", "irr": 17, "irrTag": "med", "moic": 1.7, "dpi": 1.3, "tvpi": 1.7, "note": "부분 만기"}, {"gp": "Goldman Vintage Funds", "isGp": true}, {"vintage": "2024", "fund": "Vintage IX", "size": "$14.2B", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "투자 초기"}, {"vintage": "2019", "fund": "Vintage VIII", "size": "$10.3B", "irr": 18, "irrTag": "med", "moic": 1.4, "dpi": 0.6, "tvpi": 1.5, "note": "부분 만기 진행"}, {"vintage": "2015", "fund": "Vintage VII", "size": "$7B", "irr": 16, "irrTag": "med", "moic": 1.6, "dpi": 1.2, "tvpi": 1.6, "note": "부분 만기, DPI 1.2x"}, {"gp": "AlpInvest Secondary", "isGp": true}, {"vintage": "2024", "fund": "AlpInvest Sec. VIII", "size": "$8B", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "투자 초기"}, {"vintage": "2020", "fund": "AlpInvest Sec. VII", "size": "$7.5B", "irr": 19, "irrTag": "high", "moic": 1.5, "dpi": 0.7, "tvpi": 1.5, "note": "Top-Quartile"}, {"vintage": "2016", "fund": "AlpInvest Sec. VI", "size": "$6.5B", "irr": 17, "irrTag": "med", "moic": 1.7, "dpi": 1.4, "tvpi": 1.7, "note": "부분 만기, DPI 1.4x"}, {"gp": "Coller International Partners (IP)", "isGp": true}, {"vintage": "2024", "fund": "Coller IP IX", "size": "$14B target", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "1차 클로징 8B (2025.Q1)"}, {"vintage": "2020", "fund": "Coller IP VIII", "size": "$9B", "irr": 16, "irrTag": "med", "moic": 1.3, "dpi": 0.4, "tvpi": 1.3, "note": "GP-led 비중 증가"}, {"vintage": "2016", "fund": "Coller IP VII", "size": "$7.15B", "irr": 15, "irrTag": "med", "moic": 1.6, "dpi": 1.2, "tvpi": 1.6, "note": "부분 만기"}, {"gp": "NB Secondaries (Crossroads)", "isGp": true}, {"vintage": "2022", "fund": "NB Crossroads XXI", "size": "$7B", "irr": null, "irrTag": "early", "moic": 1.05, "dpi": 0.05, "tvpi": 1.05, "note": "투자 초기"}, {"vintage": "2018", "fund": "NB Crossroads XX", "size": "$5B", "irr": 15, "irrTag": "med", "moic": 1.4, "dpi": 0.7, "tvpi": 1.4, "note": "부분 만기 진행"}, {"vintage": "2014", "fund": "NB Crossroads XIX", "size": "$2.5B", "irr": 14, "irrTag": "low", "moic": 1.6, "dpi": 1.4, "tvpi": 1.6, "note": "부분 만기, DPI 1.4x"}, {"gp": "Hamilton Lane Secondary", "isGp": true}, {"vintage": "2024", "fund": "HL Sec. VI", "size": "$3.9B", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "투자 초기"}, {"vintage": "2020", "fund": "HL Sec. V", "size": "$3.9B", "irr": 17, "irrTag": "med", "moic": 1.4, "dpi": 0.7, "tvpi": 1.4, "note": "GP-led 비중 높음"}, {"vintage": "2016", "fund": "HL Sec. IV", "size": "$1.9B", "irr": 16, "irrTag": "med", "moic": 1.7, "dpi": 1.4, "tvpi": 1.7, "note": "부분 만기, DPI 1.4x"}, {"gp": "Pomona Capital", "isGp": true}, {"vintage": "2022", "fund": "Pomona Capital X", "size": "$2.2B", "irr": null, "irrTag": "early", "moic": 1.05, "dpi": 0.05, "tvpi": 1.1, "note": "투자 초기"}, {"vintage": "2018", "fund": "Pomona Capital IX", "size": "$1.8B", "irr": 16, "irrTag": "med", "moic": 1.4, "dpi": 0.8, "tvpi": 1.4, "note": "미들마켓 LP-led 부분 만기"}, {"vintage": "2014", "fund": "Pomona Capital VIII", "size": "$1.75B", "irr": 14, "irrTag": "low", "moic": 1.5, "dpi": 1.3, "tvpi": 1.5, "note": "부분 만기, DPI 1.3x"}, {"gp": "Whitehorse Liquidity Partners (NAV)", "isGp": true}, {"vintage": "2024", "fund": "Whitehorse V", "size": "$6B", "irr": null, "irrTag": "early", "moic": 1, "dpi": 0, "tvpi": 1, "note": "투자 초기, NAV Loan 9~12% 수익률"}, {"vintage": "2022", "fund": "Whitehorse IV", "size": "$5.3B", "irr": 10, "irrTag": "med", "moic": 1.2, "dpi": 0.4, "tvpi": 1.3, "note": "NAV Financing, Credit-like 수익"}, {"vintage": "2019", "fund": "Whitehorse III", "size": "$2.6B", "irr": 11, "irrTag": "med", "moic": 1.4, "dpi": 1, "tvpi": 1.4, "note": "NAV Loan 부분 만기"}];
+const perfTableBody = document.getElementById('perfTableBody');
+perfTableBody.innerHTML = perfData.map(p=>{
+  if (p.isGp) return `<tr class="gp-row"><td colspan="8">${p.gp}</td></tr>`;
+  const irrCls = p.irrTag==='early'?'early':p.irrTag==='high'?'high':p.irrTag==='med'?'med':'low';
+  const irrText = p.irr===null ? 'Early Stage' : `${p.irr}%`;
+  const tag = p.irrTag==='early' ? '<span class="perf-tag early">Early</span>' : (p.dpi >= 1.0 ? '<span class="perf-tag realized">DPI 1.0x+</span>' : (p.dpi >= 0.5 ? '<span class="perf-tag partial">부분 회수</span>' : ''));
+  return `<tr>
+    <td class="fund-name">${p.fund}</td>
+    <td class="vintage">${p.vintage}</td>
+    <td class="num">${p.size}</td>
+    <td class="num perf-irr ${irrCls}">${irrText}</td>
+    <td class="num">${p.moic.toFixed(1)}x</td>
+    <td class="num">${p.dpi.toFixed(2)}x</td>
+    <td class="num">${p.tvpi.toFixed(1)}x</td>
+    <td style="font-size:10.5px;color:#5a6378;">${p.note} ${tag}</td>
+  </tr>`;
+}).join('');
+
+// ============= ⑥ Fundraising Tracker =============
+const fundraiseData = [{"gp": "BX Strategic Partners", "fund": "SP X", "target": "USD 22B+", "progress": 73, "anchor": "160억$+ 모집 (2026.3Q 실적발표)", "status": "clos1"}, {"gp": "HarbourVest", "fund": "Dover Street XII", "target": "USD 20B", "progress": null, "anchor": "진척률 미공시 · 최종 클로징 2027.4Q 예정", "status": "open"}, {"gp": "Lexington Partners", "fund": "Lexington Capital Partners XI", "target": "미공시", "progress": null, "anchor": "Form D 제출 (2025.12)", "status": "open"}, {"gp": "Hamilton Lane Sec.", "fund": "HL Secondary Fund VII", "target": "USD 7B", "progress": 19, "anchor": "1차 클로징 13억$ (2026.08)", "status": "clos1"}, {"gp": "NB Secondaries", "fund": "NB SOF VI", "target": "미공시", "progress": null, "anchor": "Form D 수정 제출 (2026.11)", "status": "open"}, {"gp": "Whitehorse", "fund": "Whitehorse Liquidity Partners VI", "target": "USD 6B", "progress": null, "anchor": "직전 Fund V 53억$", "status": "open"}, {"gp": "Ardian", "fund": "ASF X", "target": "미공시", "progress": null, "anchor": "2026말~27초 공식 모집 예정 (보도)", "status": "target"}, {"gp": "Coller Capital", "fund": "Coller IP IX", "target": "USD 12.5B", "progress": 100, "anchor": "2026.01 하드캡 · 플랫폼 합산 170억$", "status": "closed"}, {"gp": "CVC Secondary Partners", "fund": "SOF VI", "target": "USD 10B", "progress": 100, "anchor": "2026.09 최종 클로징 (직전 58억$)", "status": "closed"}, {"gp": "Pantheon", "fund": "Pantheon Global Sec. VIII", "target": "USD 6B", "progress": 100, "anchor": "2026.10 · 목표 35억$ 대비 +71%", "status": "closed"}, {"gp": "17Capital", "fund": "Credit Fund 2", "target": "USD 7.5B", "progress": 100, "anchor": "2026.03 · NAV 대출 펀드 최대", "status": "closed"}, {"gp": "Ares Secondaries", "fund": "Ares Credit Secondaries", "target": "USD 7.1B", "progress": 100, "anchor": "2026.01 · 레버리지 포함 (LP 지분 약 40억$)", "status": "closed"}, {"gp": "Adams Street Sec.", "fund": "Global Secondary Fund 8", "target": "USD 2.7B", "progress": 100, "anchor": "2026.08 · 목표 대비 +35%", "status": "closed"}, {"gp": "StepStone", "fund": "StepStone Secondaries Infra (SSIF)", "target": "USD 1.7B", "progress": 100, "anchor": "2026.08 · 첫 인프라 Sec. 펀드 (하드캡)", "status": "closed"}, {"gp": "Ardian", "fund": "ASF IX", "target": "USD 30B", "progress": 100, "anchor": "2025.01 하드캡 · 세컨더리 사상 최대", "status": "closed"}, {"gp": "AlpInvest", "fund": "AlpInvest Secondaries Program VIII", "target": "USD 15B", "progress": 100, "anchor": "2025.09 하드캡 · 전략 합산 200억$", "status": "closed"}, {"gp": "ICG Strategic Eq.", "fund": "ICG Strategic Equity V", "target": "USD 11B", "progress": 100, "anchor": "2025.03 증액 하드캡 · GP-led 전용 최대", "status": "closed"}, {"gp": "BX Strategic Partners", "fund": "SP Infrastructure IV", "target": "USD 5.5B", "progress": 100, "anchor": "2025.09 · 인프라 Sec. 사상 최대", "status": "closed"}, {"gp": "Lexington Partners", "fund": "Co-Investment Partners VI", "target": "USD 4.6B", "progress": 100, "anchor": "2025.10 · 목표 40억$ 초과", "status": "closed"}, {"gp": "NB Secondaries", "fund": "NB Strategic Capital II", "target": "USD 4B+", "progress": 100, "anchor": "2025.06 · GP-led 전용", "status": "closed"}];
+const frStatusMap = { closed:{cls:"closed", label:"최종 클로징"}, open:{cls:"open", label:"모집 중"}, clos1:{cls:"clos1", label:"1차 클로징 완료"}, target:{cls:"target", label:"목표 단계"} };
+document.getElementById('fundraiseTableBody').innerHTML = fundraiseData.map(d=>{
+  const st = frStatusMap[d.status];
+  return `<tr><td class="name-cell">${d.gp}</td><td style="font-size:12px;">${d.fund}</td><td class="amt-cell" style="font-size:12.5px;">${d.target}</td><td style="text-align:right;"><strong>${d.progress==null?'—':d.progress+'%'}</strong><div class="fr-prog-wrap"><div class="fr-prog-fill" style="width:${d.progress==null?0:d.progress}%"></div></div></td><td style="font-size:11.5px;">${d.anchor}</td><td><span class="fr-status ${st.cls}">${st.label}</span></td></tr>`;
+}).join('');
+
+// ============= ⑦ Continuation Fund / LP Stake Sale Hall of Fame =============
+const cfHofData = [{"type": "gpled", "gp": "Hg Capital", "title": "Hg Saturn Fund III", "size": "$5.5B", "year": "2024", "note": "SW 자산 5개 Continuation Fund. 시리즈 누적 3번째, 세컨더리 시장 최대 Continuation Fund 사례 중 하나"}, {"type": "gpled", "gp": "TA Associates", "title": "TA Selects Fund", "size": "$2.6B", "year": "2023", "note": "Multi-asset Continuation Fund (5개 자산). 미들·라지 SW·서비스 포트폴리오 Continuation"}, {"type": "gpled", "gp": "Clearlake Capital", "title": "Icon Continuation", "size": "$2B", "year": "2023", "note": "Single-Asset CV. Clearlake 보유 자산 1개 Continuation Fund 이전"}, {"type": "gpled", "gp": "Audax Group", "title": "Audax Origins II", "size": "$1.7B", "year": "2023", "note": "Multi-asset CV. 미들마켓 Buy & Build 포트폴리오 Continuation"}, {"type": "gpled", "gp": "Insight Partners", "title": "Insight Vision Capital", "size": "$1.3B", "year": "2022", "note": "Multi-asset CV. SW Growth 포트폴리오 Continuation Fund"}, {"type": "gpled", "gp": "Genstar Capital", "title": "Genstar Continuation", "size": "$1.5B", "year": "2023", "note": "Multi-asset CV. 미들·라지 산업·SW 포트폴리오"}, {"type": "gpled", "gp": "Carlyle Group", "title": "Carlyle Continuation", "size": "$1.5B", "year": "2023", "note": "Single-Asset CV. Corporate PE 보유자산 1개 Continuation"}, {"type": "gpled", "gp": "CD&R", "title": "CD&R Continuation", "size": "$1.1B", "year": "2024", "note": "Multi-asset CV. Operating Partner 모델 Continuation"}, {"type": "gpled", "gp": "New Mountain", "title": "NM Strategic Equity Continuation", "size": "$1.0B", "year": "2024", "note": "Multi-asset CV. 헬스케어·SW 포트폴리오"}, {"type": "gpled", "gp": "Insight Partners", "title": "Insight Vision Capital II", "size": "$1.5B", "year": "2024", "note": "제 2차 Continuation Fund (SW Growth 포트폴리오)"}, {"type": "lpled", "gp": "CalPERS → 다수 GP", "title": "CalPERS PE Portfolio Sale (rumored)", "size": "$6B+", "year": "2024~2025", "note": "미국 최대 공공연금 CalPERS의 PE 포트폴리오 매각 보도. Ardian·BX Strategic 등 후보"}, {"type": "lpled", "gp": "Mubadala → AlpInvest·Ardian", "title": "Mubadala Capital Portfolio Sale", "size": "$1.5B", "year": "2023~2024", "note": "UAE 국부펀드 Mubadala PE 포트폴리오 일부 매각. AlpInvest·Ardian 다수 인수"}, {"type": "lpled", "gp": "Texas Teachers (TRS)", "title": "TRS PE Sec. Sale", "size": "$2.5B", "year": "2024", "note": "텍사스 교사 연금 PE 포트폴리오 매각"}, {"type": "lpled", "gp": "Sweden AP Funds", "title": "AP1/AP2 Portfolio Sale", "size": "$1.2B", "year": "2024", "note": "스웨덴 국부연금 AP1·AP2의 PE 포트폴리오 매각 (자산배분 재조정)"}, {"type": "lpled", "gp": "Norway GPFG → 다수 GP", "title": "Norway Wealth Fund PE Stake", "size": "검토 중", "year": "2025~", "note": "노르웨이 국부펀드 GPFG (1.7조$ AUM) PE 진입 검토에 따른 세컨더리 매입 잠재 LP"}, {"type": "lpled", "gp": "한국 KIC", "title": "KIC PE LP Stake Sale (검토)", "size": "비공개", "year": "2024~2025", "note": "한국 KIC 일부 PE 포트폴리오 재조정 검토 보도 (Korean LP Sec. 진출)"}];
+const cfHofGrid = document.getElementById('cfHofGrid');
+cfHofGrid.innerHTML = cfHofData.map(d=>{
+  const tagText = d.type==="gpled" ? "GP-led / CV" : "LP-led / Stake Sale";
+  return `<div class="cf-card ${d.type}"><span class="cf-tag">${tagText}</span><div class="cf-title">${d.title}</div><div class="cf-gp">${d.gp}</div><div class="cf-metric"><div class="cf-size">${d.size}</div><div class="cf-label">${d.year}</div></div><div class="cf-note">${d.note}</div></div>`;
+}).join('');
+
+// ============= ⑧ Risk Tracker =============
+const riskData = [{"gp": "Industry-wide (GP-led / CV 거버넌스)", "flag": "yellow", "title": "CV 이해상충 규제·소송 리스크 확대 (2026)", "body": "<strong>SEC 집행국이 CV 거래 이해상충을 중점 점검 중임을 확인(2026.06)</strong>. 2025.11 Delaware 형평법원에 CV 거래 관련 LP 소송 제기. ILPA는 CF 공시 템플릿(2026.01, Coller 공동)·CV 가이드라인(2026.06 초안)을 발표. LP는 공정가치 의견·선택권 서식상 청구권 포기 조항 점검 필요."}, {"gp": "Coller Capital", "flag": "info", "title": "EQT 인수 완료 — Coller EQT 전환 (2026.08.31)", "body": "인수가 32억$(EQT 신주 발행) + 성과연동 최대 5억$(2029.03까지). EQT가 CIP IX 성과보수 10% 취득. 투자 의사결정 독립성 유지, Jeremy Coller가 Head·CIO."}, {"gp": "Industry Ventures", "flag": "info", "title": "Goldman Sachs 인수 완료 (2026.01.05)", "body": "GSAM XIG(외부운용사 플랫폼) 편입. Goldman Vintage 세컨더리 전략과 VC·Tech 영역 중첩."}, {"gp": "Industry-wide (NAV Pricing)", "flag": "yellow", "title": "NAV 대비 가격 — 전략별 격차 (2026.1H)", "body": "<strong>Jefferies 집계 LP 포트폴리오 평균 가격 NAV 대비 87%(2026.1H, 2025말과 동일)</strong> — Buyout 91%·Infra 91%·Credit 89%·VC 79%·RE 68%. Campbell Lutyens는 VC 할인 확대 원인으로 SW 편중과 AI 파괴 불확실성을 지목. GP-led 중 SW CV 비중은 2025년 27% → 2026.1H 약 20%로 축소."}, {"gp": "Industry-wide (GP-led Conflict)", "flag": "yellow", "title": "GP-led Continuation Fund 이해상충 (ILPA 2024 가이드라인)", "body": "<strong>GP-led는 GP가 매각자(LP 분배)이자 인수자(신규 펀드)로 양립 → 이해상충 핵심</strong>. ILPA 2024 Best Practices: 1) 독립 가치평가 필수 2) LP 80%+ 동의 3) Status Quo Option (LP가 기존 펀드 유지 선택권) 보장. 출자심사 시 ILPA 가이드 준수 여부 확인 필수."}, {"gp": "Industry-wide (NAV Financing)", "flag": "yellow", "title": "NAV Financing 신용리스크 부각 (17Cap·Whitehorse 등)", "body": "NAV Loan은 PE 펀드 NAV 담보 대출로 <strong>분배 가속화 도구이나 GP가 손실 시 LP 분배 우선순위 후순위화 위험</strong>. ILPA·일부 LP는 '2024년 LP 동의 없이 NAV Financing 불가' 정책 채택. NAV 대비 LTV 30%+ 거래 시 신중 검토 권고."}, {"gp": "Coller Capital", "flag": "info", "title": "Coller IP IX 펀드레이징 → 2026.01 하드캡 125억$ 최종 클로징 (해소)", "body": "2024~2025 모집 장기화 우려는 2026.01 하드캡 클로징(플랫폼 170억$, 250개+ LP)으로 해소."}, {"gp": "Lexington Partners", "flag": "info", "title": "Franklin Templeton 인수 후 자율성 모니터링 (2022~)", "body": "2022.04 Franklin Templeton 17.5억$ 인수. <strong>FT 산하 후 핵심 인력 이탈은 없으나 LP는 의사결정 자율성·문화 변화 모니터링 중</strong>. Lexington X 22.7B 클로징(2024.01) 성공으로 자율성 일단 확인."}, {"gp": "BX Strategic Partners", "flag": "info", "title": "GP-led 비중 급증·LP-led 점유율 감소", "body": "<strong>SP IX 22.2B(2023)에서 GP-led 비중 50%+ → SP VIII 30% 대비 급증</strong>. Blackstone 본체 LP들의 GP-led(Single-Asset CV)에 대한 이해상충 우려 일부 존재. LP는 펀드 mandate·GP-led 비중 적정성 확인 필요."}, {"gp": "AlpInvest", "flag": "info", "title": "Carlyle 본체와의 LP 충돌 가능성 모니터링", "body": "AlpInvest는 Carlyle 100% 자회사. <strong>Carlyle 본체 펀드와 AlpInvest 세컨더리가 동일 자산 인수/매각 시 이해상충 가능성</strong>. AlpInvest는 별도 운용 의사결정 보장하나 LP는 Conflict Wall 정책 점검 필요."}, {"gp": "Pomona Capital", "flag": "info", "title": "미들마켓 LP-led 단일 특화·Interval Fund 유동성", "body": "<strong>Pomona Investment Fund (Interval Fund) 5B는 Retail LP 대상 분기 환매 가능 상품</strong>. 시장 위축 시 환매 압력 + 미들마켓 자산 유동성 부족으로 NAV 변동성. 기관 LP는 Interval Fund 분리 운용 여부 확인 필요."}, {"gp": "TPG NewQuest", "flag": "info", "title": "China Sec. 거래 위축 (지정학·규제)", "body": "<strong>2022~2024 China 세컨더리 거래 50%+ 감소</strong> (지정학 리스크·규제 강화). TPG NewQuest는 India·SEA로 다각화 진행 중. Asia LP는 NewQuest 펀드의 지역 비중 변화 모니터링 필요."}, {"gp": "Hamilton Lane", "flag": "info", "title": "Tokenization(HL Tokens) 신상품 규제 리스크", "body": "<strong>2023~ Securitize와 PE 토큰화 (Hamilton Lane Tokens) 출시</strong>. 미국 SEC·EU MiCA 규제 진화에 따른 향후 운영 리스크. 토큰화 자산의 secondary trading 활성화는 아직 초기 단계."}];
+const riskFlagMap = { red:{cls:"red flag-red",label:"중대 리스크"}, yellow:{cls:"yellow flag-yellow",label:"주의"}, info:{cls:"info flag-info",label:"참고"} };
+document.getElementById('riskList').innerHTML = riskData.map(d=>{ const f=riskFlagMap[d.flag]; return `<div class="risk-card ${d.flag}"><div class="risk-head"><div class="risk-gp">${d.gp}</div><span class="risk-flag ${f.cls.split(' ')[1]}">${f.label}</span></div><div class="risk-body"><strong>${d.title}</strong><br>${d.body}</div></div>`; }).join('');
+
+// ============= ⑨ Detail Cards =============
+function buildCard(p) {
+  const exp = exposureData[p.rank];
+  const cardCls = exp ? 'card invested' : 'card';
+  const expHTML = exp ? `<div class="card-section"><div class="label" style="color:#b7791f;">🏦 자사 익스포저 (${expTypeMap[exp.type].label})</div><div class="content">${exp.funds.map(f=>`<div style="margin-bottom:3px;"><strong>${f.name}</strong> <span class="exp-tag indirect" style="font-size:8.5px;">${f.cat}</span><br>약정 <strong style="color:#b7791f;">${f.commit.toFixed(1)}억</strong></div>`).join('')}</div></div>` : '';
+  const dealsHTML = p.deals.map(d=>`<li><div><span class="deal-name">${d.name}</span> <span class="deal-meta">(${d.year})</span><br><span class="deal-meta">${d.note}</span></div></li>`).join('');
+  const aumDisp = p.aumDisplay;
+  return `<div class="${cardCls}" data-rank="${p.rank}" data-tier="${p.tier}" data-invested="${exp?'1':'0'}" data-name="${p.name.toLowerCase()} ${p.nameEn.toLowerCase()}">
+    <div class="card-header">
+      <div><span class="card-rank">#${p.rank}</span><span class="card-name">${p.name}</span><div class="card-name-en">${p.nameEn}</div></div>
+      <div class="card-aum"><div class="num">${aumDisp.split(' ')[0]}</div><div class="unit">${aumDisp.split(' ').slice(1).join(' ')}</div></div>
+    </div>
+    <div class="card-section"><div class="label">Secondary AUM 노트</div><div class="content">${p.aumNote}</div></div>
+    <div class="card-section"><div class="label">창립자 / 설립연도</div><div class="content">${p.founder}</div></div>
+    <div class="card-section"><div class="label">CEO / 대표</div><div class="content"><strong>${p.ceo}</strong></div></div>
+    <div class="card-section"><div class="label">핵심 임원</div><div class="content">${p.keyPeople.join(' · ')}</div></div>
+    <div class="card-section"><div class="label">대표 펀드/거래 (최근·역사적)</div><div class="content"><ul class="deals-list">${dealsHTML}</ul></div></div>
+    ${expHTML}
+  </div>`;
+}
+const cardGrid = document.getElementById('cardGrid');
+function renderCards(list) { cardGrid.innerHTML = list.map(buildCard).join(''); }
+renderCards(peData);
+
+const searchInput = document.getElementById('searchInput');
+const sortSelect = document.getElementById('sortSelect');
+let currentTier = 'all';
+function applyFilters() {
+  let filtered = peData.slice();
+  if (currentTier === 'invested') filtered = filtered.filter(p => exposureData[p.rank]);
+  else if (currentTier !== 'all') filtered = filtered.filter(p => p.tier === currentTier);
+  const q = searchInput.value.toLowerCase().trim();
+  if (q) filtered = filtered.filter(p => {
+    const hay = `${p.name} ${p.nameEn} ${p.founder} ${p.ceo} ${p.deals.map(d=>d.name).join(' ')}`.toLowerCase();
+    return hay.includes(q);
+  });
+  const sortBy = sortSelect.value;
+  if (sortBy === 'aum') filtered.sort((a,b)=>b.aum-a.aum);
+  else if (sortBy === 'exposure') filtered.sort((a,b)=>totalCommit(b.rank)-totalCommit(a.rank));
+  else if (sortBy === 'name') filtered.sort((a,b)=>a.name.localeCompare(b.name));
+  else filtered.sort((a,b)=>a.rank-b.rank);
+  renderCards(filtered);
+}
+searchInput.addEventListener('input', applyFilters);
+sortSelect.addEventListener('change', applyFilters);
+document.querySelectorAll('.tier-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tier-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentTier = tab.dataset.tier;
+    applyFilters();
+  });
+});
+</script>
+</body>
+</html>
